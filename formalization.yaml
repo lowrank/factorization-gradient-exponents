@@ -8,8 +8,9 @@ project:
     Its proof combines rank-stratum closure, weighted homogeneity on a transverse subspace,
     and induction. The three-factor formula specializes to a test on six ranks. This formal
     development checks ambient matrix gradient obstructions, exact cubic witnesses, nullity
-    identities, quantitative upper estimates and the sharp arbitrary-depth square-root case
-    with invertible surrounding products.
+    identities, feasible breaks from interval paths, the weighted sphere-to-ball argument,
+    both three-factor rank tests, and the sharp square-root case with invertible surrounding
+    products. It computes the largest feasible set when one factor has target rank.
   authors: [Yimin Zhong]
   responsible_maintainers: [Yimin Zhong]
   license: Apache-2.0
@@ -34,8 +35,9 @@ review:
 status:
   scope: >-
     Partial manuscript formalization. The solution proves each listed theorem from mathlib.
-    The general change of interval bases, submersion transfer and arbitrary-rank classification
-    are available in the manuscript. They are outstanding steps in the Lean proof.
+    The interval decomposition and rank-stratum closure, the transverse coordinates, and
+    the transfer of the gradient bound between the slice and the full space still require
+    Lean proofs. The manuscript gives the general theorem.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: [propext, Classical.choice, Quot.sound]
@@ -80,3 +82,21 @@ alignment:
     source: The full gradient energy of the same family, including its dependence on the nonzero second parameter.
   - declaration: FactorizationExponents.cubic_witness_lower
     source: At the limiting three-factor example with a missing interior singleton, every admissible exponent is at least five sixths.
+  - declaration: FactorizationExponents.overlap_rank_budget
+    source: Every overlapping interval path admits the segment-by-segment bound for the additional input intervals and the distinguished breaks.
+  - declaration: FactorizationExponents.overlap_feasible
+    source: A path of length k on any interval list gives a feasible set of k distinct breaks for the finite rank test.
+  - declaration: FactorizationExponents.weighted_adjoint_identity
+    source: The Jacobian adjoint under weighted dilations, obtained by differentiating the coordinate functions.
+  - declaration: FactorizationExponents.weighted_ray_bound
+    source: The sharp relative exponent propagates along each weighted ray for a differentiable weighted-homogeneous map with positive integer weights and degree at most K.
+  - declaration: FactorizationExponents.weighted_sphere_representation
+    source: Every nonzero point inside a Euclidean sphere lies on an inward weighted dilation of the sphere.
+  - declaration: FactorizationExponents.weighted_ball_bound
+    source: A relative-error Jacobian-adjoint estimate on a sphere extends with unchanged constants to the punctured ball.
+  - declaration: FactorizationExponents.three_breaks_iff
+    source: For three actual matrix factors with a singular product, the existence of the three-break budget is equivalent to the four rank inequalities.
+  - declaration: FactorizationExponents.cubic_iff_rank_test
+    source: The interior-interval count and the four rank inequalities are equivalent for actual three-factor products.
+  - declaration: FactorizationExponents.min_rank_factor_breaks
+    source: When one factor has the same rank as the singular product, the maximum feasible number of breaks is exactly the number of singular factors.

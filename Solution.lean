@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
+public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.LinearAlgebra.Matrix.Rank
@@ -131,6 +132,64 @@ noncomputable def cubicTuple (s t : ℝ) : Fin 3 → Mat 3 :=
   ![!![s, 1, 0; -(s*t), 0, 0; 0, 0, 1],
     !![t, 1, 0; 0, -s/t, 0; 0, 0, 1],
     !![0, s, 0; 0, 0, 0; 0, 0, 1]]
+
+/-- The ranks used by the finite test. Vertex indices are zero-based and arrows one-based. -/
+noncomputable def segmentNullity {d L : ℕ} (W : Fin L → Mat d) (a b : ℕ) : ℕ :=
+  d - (product (((List.ofFn W).take b).drop a)).rank
+
+/-- One-based indices of the singular factors. -/
+noncomputable def singularLayers {d L : ℕ} (W : Fin L → Mat d) : Finset ℕ := by
+  classical
+  exact (Finset.univ.filter fun i ↦ (W i).rank < d).image (fun i ↦ i.val+1)
+
+def cutCount (J : Finset ℕ) (a b : ℕ) : ℕ :=
+  if (J.filter (fun j ↦ a < j ∧ j ≤ b)).Nonempty then 1 else 0
+
+/-- The additional coordinates are specified by listing their single breaks, with repetition. -/
+def Feasible (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) (J : Finset ℕ) : Prop :=
+  J.Nonempty ∧ J ⊆ Finset.Icc 1 L ∧ ∃ extra : List ℕ,
+    extra.length = d - r - 1 ∧ (∀ j ∈ extra, 1 ≤ j ∧ j ≤ L) ∧
+    ∀ a b, a < b → b ≤ L →
+      (extra.filter (fun j ↦ decide (a < j ∧ j ≤ b))).length + cutCount J a b ≤ nullity a b
+
+def LargestFeasible (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) (K : ℕ) : Prop :=
+  (∃ J : Finset ℕ, Feasible L d r nullity J ∧ J.card = K) ∧
+    ∀ J : Finset ℕ, Feasible L d r nullity J → J.card ≤ K
+
+/-- The full manuscript statement, with both existence and sharpness in the ambient matrix
+space. This definition records the outstanding theorem and is not an axiom or a proof. -/
+def PointwiseRankFormula : Prop :=
+  ∀ (d L : ℕ) (W : Fin L → Mat d) (M : Mat d), 0 < L → M ≠ 0 → M.rank < d →
+    product (List.ofFn W) = M →
+    ∃ K : ℕ, 0 < K ∧ LargestFeasible L d M.rank (segmentNullity W) K ∧
+      IsSharp M W (1 - 1 / (2 * (K : ℝ)))
+
+/-- For an interval decomposition indexed by labels, the number of vectors present at a
+that die before b. This equals the corank on the segment for interval matrices. -/
+def intervalNullity {n : ℕ} (birth death : Fin n → ℕ) (a b : ℕ) : ℕ :=
+  (Finset.univ.filter (fun i ↦ birth i ≤ a ∧ a ≤ death i ∧ death i < b)).card
+
+/-- Positive integer weights on the coordinates of a transverse subspace. -/
+noncomputable def dilate {n : ℕ} (w : Fin n → ℕ) (t : ℝ) (x : Fin n → ℝ) : Fin n → ℝ :=
+  fun i ↦ t ^ w i * x i
+
+/-- Jacobian adjoint in ordinary Euclidean coordinates, using actual scalar derivatives. -/
+noncomputable def jacAdj {n m : ℕ} (F : (Fin n → ℝ) → Fin m → ℝ)
+    (x : Fin n → ℝ) (z : Fin m → ℝ) (i : Fin n) : ℝ :=
+  ∑ j, deriv (fun h ↦ F (Function.update x i (x i + h)) j) 0 * z j
+
+noncomputable def vecNorm {n : ℕ} (x : Fin n → ℝ) : ℝ := Real.sqrt (∑ i, x i ^ 2)
+
+/-- With three distinguished breaks, the remaining counts satisfy five proper-segment
+constraints. The whole-segment condition is the mass equality. -/
+def TripleRanks.threeBreaks (t : TripleRanks) : Prop :=
+  ∃ x y z : ℕ, x + y + z = t.d - t.r - 1 ∧
+    x + 1 ≤ t.d - t.r₁ ∧ y + 1 ≤ t.d - t.r₂ ∧ z + 1 ≤ t.d - t.r₃ ∧
+    x + y + 1 ≤ t.d - t.r₂₁ ∧ y + z + 1 ≤ t.d - t.r₃₂
+
+def TripleRanks.rankTest (t : TripleRanks) : Prop :=
+  t.r₂ < t.d ∧ t.r₁ + t.r₃₂ < t.d + t.r ∧ t.r₃ + t.r₂₁ < t.d + t.r ∧
+    (t.d - t.r) + 2 ≤ (t.d - t.r₁) + (t.d - t.r₂) + (t.d - t.r₃)
 
 -- BEGIN PROOFS
 
@@ -891,5 +950,400 @@ theorem cubic_witness_lower (θ : ℝ) (h : Admissible cubicTarget (cubicTuple 0
     norm_num at hθ ⊢
     exact hθ
   linarith
+
+/-- The overlapping-path lemma.  One distinguished break is charged to an interval that is
+alive at a and dead before b. All the other breaks are charged to different input intervals. -/
+theorem overlap_rank_budget {n L k : ℕ} (birth death : Fin n → ℕ) (path : ℕ → Fin n)
+    (hk : 0 < k) (hstart : birth (path 0) = 0)
+    (hinner : ∀ i, 0 < i → i < k → 0 < birth (path i))
+    (hoverlap : ∀ i, i < k → birth (path (i+1)) ≤ death (path i) + 1)
+    (hends : StrictMonoOn (fun i ↦ death (path i)) (Set.Iio k))
+    (hL : ∀ i, i < k → death (path i) < L) :
+    let others := Finset.univ.filter (fun j ↦ birth j = 0 ∧ death j < L ∧ j ≠ path 0)
+    let J := (Finset.range k).image (fun i ↦ death (path i) + 1)
+    J.card = k ∧ J.Nonempty ∧ J ⊆ Finset.Icc 1 L ∧
+      ∀ a b : ℕ, (others.filter (fun j ↦ a ≤ death j ∧ death j < b)).card +
+        cutCount J a b ≤ intervalNullity birth death a b := by
+  classical
+  let others := Finset.univ.filter fun j ↦ birth j = 0 ∧ death j < L ∧ j ≠ path 0
+  let cut := fun i ↦ death (path i) + 1
+  let J := (Finset.range k).image cut
+  change J.card = k ∧ J.Nonempty ∧ J ⊆ Finset.Icc 1 L ∧ _
+  have hmono : StrictMonoOn cut (Set.Iio k) := fun _ hi _ hj hij ↦
+    Nat.add_lt_add_right (hends hi hj hij) 1
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [Finset.card_image_of_injOn, Finset.card_range]
+    simpa [Finset.coe_range] using hmono.injOn
+  · exact ⟨cut 0, Finset.mem_image_of_mem _ (Finset.mem_range.mpr hk)⟩
+  · intro j hj
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hj
+    exact Finset.mem_Icc.mpr ⟨Nat.succ_pos _, hL i (Finset.mem_range.mp hi)⟩
+  · intro a b
+    let S := others.filter (fun j ↦ a ≤ death j ∧ death j < b)
+    let T := Finset.univ.filter (fun j ↦ birth j ≤ a ∧ a ≤ death j ∧ death j < b)
+    change S.card + cutCount J a b ≤ T.card
+    have hST : S ⊆ T := by
+      intro j hj
+      obtain ⟨hj', hd⟩ := Finset.mem_filter.mp hj
+      obtain ⟨_, hb, _⟩ := Finset.mem_filter.mp hj'
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hb ▸ Nat.zero_le _, hd⟩
+    unfold cutCount
+    split_ifs with hit
+    · obtain ⟨j, hj⟩ := hit
+      obtain ⟨hjJ, hjab⟩ := Finset.mem_filter.mp hj
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hjJ
+      let I := (Finset.range k).filter (fun i ↦ a < cut i ∧ cut i ≤ b)
+      have hI : I.Nonempty := ⟨i, Finset.mem_filter.mpr ⟨hi, hjab⟩⟩
+      let t := I.min' hI
+      obtain ⟨htk, hlt, hle⟩ := Finset.mem_filter.mp (I.min'_mem hI)
+      have htk' : t < k := Finset.mem_range.mp htk
+      have hborn : birth (path t) ≤ a := by
+        by_cases ht : t = 0
+        · simpa only [ht, hstart] using Nat.zero_le a
+        · have hprev : t-1 < t := by omega
+          have htcut : cut (t-1) < cut t := hmono (lt_trans hprev htk') htk' hprev
+          have hc : cut (t-1) ≤ a := by
+            by_contra! bad
+            have hmem : t-1 ∈ I := Finset.mem_filter.mpr
+              ⟨Finset.mem_range.mpr (lt_trans hprev htk'), bad, htcut.le.trans hle⟩
+            exact (not_le_of_gt hprev) (Finset.min'_le _ _ hmem)
+          have hstep := hoverlap (t-1) (lt_trans hprev htk')
+          rw [Nat.sub_add_cancel (by omega : 1 ≤ t)] at hstep
+          exact hstep.trans hc
+      have hT : path t ∈ T := by
+        change a < death (path t) + 1 at hlt
+        change death (path t) + 1 ≤ b at hle
+        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hborn, by omega, by omega⟩
+      have hnot : path t ∉ S := by
+        intro hm
+        obtain ⟨hm', _⟩ := Finset.mem_filter.mp hm
+        obtain ⟨_, hzero, _, hne⟩ := Finset.mem_filter.mp hm'
+        by_cases ht : t = 0
+        · exact hne (congrArg path ht)
+        · have hpos := hinner t (Nat.pos_of_ne_zero ht) htk'
+          omega
+      simpa [hnot] using Finset.card_le_card (Finset.insert_subset hT hST)
+    · simpa using Finset.card_le_card hST
+
+theorem weighted_adjoint_identity {n m D : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hF : ∀ x i j, DifferentiableAt ℝ (fun h : ℝ ↦ F (Function.update x i (x i + h)) j) 0)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (t : ℝ) (ht : 0 < t) (x : Fin n → ℝ) (z : Fin m → ℝ) (i : Fin n) :
+    t ^ w i * jacAdj F (dilate w t x) (t ^ D • z) i = t ^ (2 * D) * jacAdj F x z i := by
+  let u := dilate w t x
+  have hup (h : ℝ) : Function.update u i (u i + t ^ w i * h) =
+      dilate w t (Function.update x i (x i + h)) := by
+    funext a
+    by_cases he : a = i
+    · subst a; simp [u, dilate, mul_add]
+    · simp [u, dilate, Function.update_of_ne he]
+  have hd (j : Fin m) :
+      deriv (fun h ↦ F (Function.update u i (u i + h)) j) 0 * t ^ w i =
+        t ^ D * deriv (fun h ↦ F (Function.update x i (x i + h)) j) 0 := by
+    let g := fun h : ℝ ↦ F (Function.update u i (u i + h)) j
+    let f := fun h : ℝ ↦ F (Function.update x i (x i + h)) j
+    have hg : HasDerivAt g (deriv g 0) (t ^ w i * 0) := by
+      simpa [g] using (hF u i j).hasDerivAt
+    have hinner : HasDerivAt (fun h : ℝ ↦ t ^ w i * h) (t ^ w i) 0 := by
+      simpa using (hasDerivAt_id (0 : ℝ)).const_mul (t ^ w i)
+    have hfg : (fun h : ℝ ↦ g (t ^ w i * h)) = (fun h : ℝ ↦ t ^ D * f h) := by
+      funext h
+      simp only [g, f, hup, hscale t ht, Pi.smul_apply, smul_eq_mul]
+    have hcomp := hg.comp 0 hinner
+    change HasDerivAt (fun h : ℝ ↦ g (t ^ w i * h)) _ 0 at hcomp
+    rw [hfg] at hcomp
+    exact hcomp.unique ((hF x i j).hasDerivAt.const_mul (t ^ D))
+  change t ^ w i * jacAdj F u (t ^ D • z) i = _
+  simp only [jacAdj, Finset.mul_sum, Pi.smul_apply, smul_eq_mul]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [show 2 * D = D + D by omega, pow_add]
+  linear_combination t ^ D * z j * hd j
+
+private theorem norm_smul_vec {n : ℕ} (c : ℝ) (x : Fin n → ℝ) : vecNorm (c • x) = |c| * vecNorm x := by
+  simp only [vecNorm, Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum,
+    Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq_eq_abs]
+
+private theorem vecNorm_le_abs {n : ℕ} {x y : Fin n → ℝ} (h : ∀ i, |x i| ≤ |y i|) :
+    vecNorm x ≤ vecNorm y := by
+  apply Real.sqrt_le_sqrt
+  apply Finset.sum_le_sum
+  intro i _
+  simpa only [sq_abs] using (sq_le_sq₀ (abs_nonneg _) (abs_nonneg _)).mpr (h i)
+
+/-- Radial propagation of the upper bound. The bound at a point v on a transverse sphere
+passes to every point on the entire weighted ray inside it. The exponent is preserved. -/
+theorem weighted_ray_bound {n m D K : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hD : 0 < D) (hDK : D ≤ K) (hw : ∀ i, 1 ≤ w i)
+    (hF : ∀ x i j, DifferentiableAt ℝ (fun h : ℝ ↦ F (Function.update x i (x i + h)) j) 0)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (c : ℝ) (hc : 0 ≤ c) (v : Fin n → ℝ) (z : Fin m → ℝ)
+    (hb : c * vecNorm (F v) ^ (2 - 1 / (K : ℝ)) ≤ vecNorm (jacAdj F v z))
+    (t : ℝ) (ht : 0 < t) (ht1 : t ≤ 1) :
+    c * vecNorm (F (dilate w t v)) ^ (2 - 1 / (K : ℝ)) ≤
+      vecNorm (jacAdj F (dilate w t v) (t ^ D • z)) := by
+  let α := 2 - 1 / (K : ℝ)
+  let G := jacAdj F v z
+  let G' := jacAdj F (dilate w t v) (t ^ D • z)
+  have hcompare : vecNorm ((t ^ (2*D)) • G) ≤ vecNorm (t • G') := by
+    apply vecNorm_le_abs
+    intro i
+    have he := weighted_adjoint_identity w F hF hscale t ht v z i
+    change t ^ w i * G' i = t ^ (2*D) * G i at he
+    simp only [Pi.smul_apply, smul_eq_mul]
+    rw [← he, abs_mul, abs_mul, abs_of_pos (pow_pos ht _), abs_of_pos ht]
+    have hw' : t ^ w i ≤ t ^ 1 := pow_le_pow_of_le_one ht.le ht1 (hw i)
+    exact mul_le_mul_of_nonneg_right (by simpa using hw') (abs_nonneg _)
+  rw [norm_smul_vec, norm_smul_vec, abs_of_pos ht, abs_of_pos (pow_pos ht _)] at hcompare
+  have hK : (0 : ℝ) < K := by exact_mod_cast lt_of_lt_of_le hD hDK
+  have hD' : (D : ℝ) ≤ K := by exact_mod_cast hDK
+  have hexp : (2 * D : ℝ) ≤ D * α + 1 := by
+    dsimp [α]
+    field_simp
+    nlinarith
+  have hpow : t * (t ^ D) ^ α ≤ t ^ (2*D) := by
+    calc
+      _ = t ^ (D * α + 1) := by rw [Real.rpow_add ht, Real.rpow_mul ht.le, Real.rpow_natCast,
+          Real.rpow_one, mul_comm]
+      _ ≤ t ^ (2 * (D : ℝ)) := Real.rpow_le_rpow_of_exponent_ge ht ht1 hexp
+      _ = _ := by norm_cast
+  change c * vecNorm (F (dilate w t v)) ^ α ≤ vecNorm G'
+  rw [hscale t ht, norm_smul_vec, abs_of_pos (pow_pos ht _),
+    Real.mul_rpow (pow_nonneg ht.le D) (show 0 ≤ vecNorm (F v) from Real.sqrt_nonneg _)]
+  apply (le_of_mul_le_mul_left · ht)
+  calc
+    t * (c * ((t ^ D) ^ α * vecNorm (F v) ^ α)) =
+        (t * (t ^ D) ^ α) * (c * vecNorm (F v) ^ α) := by ring
+    _ ≤ t ^ (2*D) * vecNorm G := mul_le_mul hpow hb (by dsimp [vecNorm]; positivity)
+        (pow_nonneg ht.le _)
+    _ ≤ t * vecNorm G' := hcompare
+
+theorem three_breaks_iff {d : ℕ} (A B C : Mat d) (hr : (C * B * A).rank < d) :
+    (ranks A B C).threeBreaks ↔ (ranks A B C).rankTest := by
+  let t := ranks A B C
+  have h₁ : t.r₁ ≤ d := Matrix.rank_le_width A
+  have h₂ : t.r₂ ≤ d := Matrix.rank_le_width B
+  have h₃ : t.r₃ ≤ d := Matrix.rank_le_width C
+  have h₄ : t.r ≤ t.r₃₂ := Matrix.rank_mul_le_left _ _
+  have h₅ : t.r ≤ t.r₂₁ := by
+    change (C * B * A).rank ≤ (B * A).rank
+    rw [Matrix.mul_assoc]; exact Matrix.rank_mul_le_right _ _
+  have h₆ : t.r₂₁ + t.r₃₂ ≤ t.r₂ + t.r := frobenius_rank_inequality A B C
+  have h₇ : t.r < d := hr
+  have h₈ : t.d = d := rfl
+  change t.threeBreaks ↔ t.rankTest
+  unfold TripleRanks.threeBreaks TripleRanks.rankTest
+  constructor
+  · rintro ⟨x, y, z, h⟩
+    omega
+  · intro h
+    let x := min (d - t.r₁ - 1) (d - t.r - 1 - (t.r₂₁ - t.r))
+    let y := min (d - t.r₂ - 1) (d - t.r - 1 - (t.r₂₁ - t.r) - x)
+    use x, y, d - t.r - 1 - x - y
+    dsimp only [x, y]
+    omega
+
+theorem cubic_iff_rank_test {d : ℕ} (A B C : Mat d) :
+    (ranks A B C).cubic ↔ (ranks A B C).rankTest := by
+  let t := ranks A B C
+  have e := triple_nullity_accounting A B C
+  change t.m11 + t.m12 + t.m22 + (d - t.r) =
+    (d - t.r₁) + (d - t.r₂) + (d - t.r₃) at e
+  have hl : t.r₂₁ ≤ t.r₁ := Matrix.rank_mul_le_right _ _
+  have hr : t.r₃₂ ≤ t.r₃ := Matrix.rank_mul_le_left _ _
+  have hb : t.r₂ ≤ d := Matrix.rank_le_width B
+  have hsₗ : t.r₁ + t.r₂ ≤ d + t.r₂₁ := by
+    have H := Matrix.rank_mul_ge B A
+    simpa [t, ranks, Fintype.card_fin, add_comm] using H
+  have hsᵣ : t.r₂ + t.r₃ ≤ d + t.r₃₂ := by
+    have H := Matrix.rank_mul_ge C B
+    simpa [t, ranks, Fintype.card_fin, add_comm] using H
+  have hf : t.r₂₁ + t.r₃₂ ≤ t.r₂ + t.r := frobenius_rank_inequality A B C
+  have hd : t.d = d := rfl
+  have H₁ : t.m11 + (t.r₁ - t.r₂₁) = d - t.r₂ := by dsimp [TripleRanks.m11]; omega
+  have H₂ : t.m22 + (t.r₃ - t.r₃₂) = d - t.r₂ := by dsimp [TripleRanks.m22]; omega
+  have H₃ : t.m11 + t.m12 + t.r₁ + t.r₃₂ = d + t.r := by
+    dsimp [TripleRanks.m11, TripleRanks.m12]; omega
+  have H₄ : t.m22 + t.m12 + t.r₃ + t.r₂₁ = d + t.r := by
+    dsimp [TripleRanks.m22, TripleRanks.m12]; omega
+  have hd1 : t.r₁ ≤ d := Matrix.rank_le_width A
+  have hd3 : t.r₃ ≤ d := Matrix.rank_le_width C
+  have hdr : t.r ≤ d := Matrix.rank_le_width (C * B * A)
+  change t.cubic ↔ t.rankTest
+  unfold TripleRanks.cubic TripleRanks.rankTest
+  by_cases hA : t.m11 = 0 <;> by_cases hB : t.m22 = 0 <;> simp only [hA, hB, ↓reduceIte, hd] <;> omega
+
+/-- Exactly one break is charged to the distinguished path even when consecutive intervals
+on that path overlap. This yields an actual feasible set in the manuscript rank test. -/
+theorem overlap_feasible {n L k d r : ℕ} (birth death : Fin n → ℕ) (path : ℕ → Fin n)
+    (hk : 0 < k) (hstart : birth (path 0) = 0)
+    (hinner : ∀ i, 0 < i → i < k → 0 < birth (path i))
+    (hoverlap : ∀ i, i < k → birth (path (i+1)) ≤ death (path i) + 1)
+    (hends : StrictMonoOn (fun i ↦ death (path i)) (Set.Iio k))
+    (hL : ∀ i, i < k → death (path i) < L)
+    (hcount : (Finset.univ.filter (fun j ↦ birth j = 0 ∧ death j < L)).card = d-r) :
+    ∃ J : Finset ℕ, Feasible L d r (intervalNullity birth death) J ∧ J.card = k := by
+  classical
+  let allInput := Finset.univ.filter fun j ↦ birth j = 0 ∧ death j < L
+  let others := Finset.univ.filter fun j ↦ birth j = 0 ∧ death j < L ∧ j ≠ path 0
+  have hmem : path 0 ∈ allInput := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hstart, hL 0 hk⟩
+  change allInput.card = d-r at hcount
+  have hs : others = allInput.erase (path 0) := by
+    ext j
+    simp only [allInput, others, Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, true_and]
+    tauto
+  obtain ⟨hcard, hne, hsub, hbud⟩ :=
+    overlap_rank_budget birth death path hk hstart hinner hoverlap hends hL
+  refine ⟨_, ⟨hne, hsub, others.toList.map (fun j ↦ death j + 1), ?_, ?_, ?_⟩, hcard⟩
+  · simp only [List.length_map, Finset.length_toList, hs, Finset.card_erase_of_mem hmem, hcount]
+  · intro j hj
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hj
+    obtain ⟨_, _, hd, _⟩ := Finset.mem_filter.mp (Finset.mem_toList.mp hi)
+    exact ⟨Nat.succ_pos _, hd⟩
+  · intro a b _ _
+    have hcnt := others.nodup_toList.card_eq_countP (P := fun j ↦ a ≤ death j ∧ death j < b)
+    rw [Finset.toList_toFinset, List.countP_eq_length_filter] at hcnt
+    have hp : (fun j : ℕ ↦ decide (a < j ∧ j ≤ b)) ∘ (fun j : Fin n ↦ death j + 1) =
+        fun j ↦ decide (a ≤ death j ∧ death j < b) := by
+      funext j
+      change decide (a < death j + 1 ∧ death j + 1 ≤ b) = _
+      by_cases h : a ≤ death j ∧ death j < b
+      · have h' : a < death j+1 ∧ death j+1 ≤ b := by omega
+        simp only [h, h']
+      · have h' : ¬(a < death j+1 ∧ death j+1 ≤ b) := by omega
+        simp only [h, h', decide_false]
+    rw [List.filter_map, List.length_map, hp, ← hcnt]
+    exact hbud a b
+
+private theorem rank_segment_factor {d L : ℕ} (W : Fin L → Mat d) (a b : ℕ) (i : Fin L)
+    (ha : a ≤ i.val) (hb : i.val < b) :
+    (product (((List.ofFn W).take b).drop a)).rank ≤ (W i).rank := by
+  have hlen : i.val-a < (((List.ofFn W).take b).drop a).length := by
+    simp only [List.length_drop, List.length_take, List.length_ofFn]; omega
+  have hm : W i ∈ ((List.ofFn W).take b).drop a := by
+    refine List.mem_iff_getElem.mpr ⟨i.val-a, hlen, ?_⟩
+    simp only [List.getElem_drop, List.getElem_take, List.getElem_ofFn]
+    congr 1
+    exact Fin.ext (by simp only; omega)
+  obtain ⟨pre, post, he⟩ := List.append_of_mem hm
+  rw [he, product_split]
+  exact (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_mul_le_right _ _)
+
+private theorem segment_singleton {d L : ℕ} (W : Fin L → Mat d) (i : Fin L) :
+    segmentNullity W i.val (i.val+1) = d - (W i).rank := by
+  have he : ((List.ofFn W).take (i.val+1)).drop i.val = [W i] := by
+    apply List.ext_getElem
+    · simp only [List.length_drop, List.length_take, List.length_ofFn, List.length_cons, List.length_nil]
+      omega
+    · intro j hj hj'
+      have h : j = 0 := by simpa using hj'
+      subst j
+      simp [List.getElem_drop, List.getElem_take]
+  simp [segmentNullity, he, product]
+
+/-- If some factor has the product rank, all singular layers can break on one coordinate.
+This computes the finite test from the ranks of actual matrices in this regime. -/
+theorem min_rank_factor_breaks {d L : ℕ} (W : Fin L → Mat d) (i₀ : Fin L)
+    (hsing : (W i₀).rank < d) (hr : (W i₀).rank = (product (List.ofFn W)).rank) :
+    LargestFeasible L d (product (List.ofFn W)).rank (segmentNullity W) (singularLayers W).card := by
+  classical
+  let r := (product (List.ofFn W)).rank
+  let J := singularLayers W
+  have hm {i : Fin L} (hi : (W i).rank < d) : i.val+1 ∈ J :=
+    Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩)
+  have h₀ : i₀.val+1 ∈ J := hm hsing
+  change (W i₀).rank = r at hr
+  have hr' : r < d := hr ▸ hsing
+  change LargestFeasible L d r (segmentNullity W) J.card
+  constructor
+  · refine ⟨J, ⟨⟨_, h₀⟩, ?_, List.replicate (d-r-1) (i₀.val+1), by simp, ?_, ?_⟩, rfl⟩
+    · intro j hj
+      obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hj
+      exact Finset.mem_Icc.mpr ⟨Nat.succ_pos _, i.isLt⟩
+    · intro j hj
+      obtain rfl := (List.mem_replicate.mp hj).2
+      exact ⟨Nat.succ_pos _, i₀.isLt⟩
+    · intro a b _ _
+      by_cases ht : a < i₀.val+1 ∧ i₀.val+1 ≤ b
+      · have hit : (J.filter (fun j ↦ a < j ∧ j ≤ b)).Nonempty := ⟨_, Finset.mem_filter.mpr ⟨h₀, ht⟩⟩
+        have hrb := rank_segment_factor W a b i₀ (by omega) (by omega)
+        simp only [List.filter_replicate, decide_eq_true_eq, ht.1, ht.2, and_self, ↓reduceIte, List.length_replicate,
+          cutCount, hit, segmentNullity]
+        change _ ≤ (W i₀).rank at hrb
+        change (W i₀).rank = r at hr
+        omega
+      · simp only [List.filter_replicate, decide_eq_true_eq, ht, ↓reduceIte, List.length_nil, Nat.zero_add]
+        unfold cutCount
+        split_ifs with hit
+        · obtain ⟨j, hj⟩ := hit
+          obtain ⟨hjJ, hab⟩ := Finset.mem_filter.mp hj
+          obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hjJ
+          have hi' := (Finset.mem_filter.mp hi).2
+          have hsub := rank_segment_factor W a b i (by omega) (by omega)
+          unfold segmentNullity
+          omega
+        · exact Nat.zero_le _
+  · intro S hS
+    apply Finset.card_le_card
+    intro j hj
+    obtain ⟨_, hs, extra, _, _, hb⟩ := hS
+    obtain ⟨hj₁,hjL⟩ := Finset.mem_Icc.mp (hs hj)
+    let i : Fin L := ⟨j-1, by omega⟩
+    have hi : i.val + 1 = j := Nat.sub_add_cancel hj₁
+    have hit : (S.filter (fun t ↦ i.val < t ∧ t ≤ i.val+1)).Nonempty :=
+      ⟨j, Finset.mem_filter.mpr ⟨hj, by omega⟩⟩
+    have hb' := hb i.val (i.val+1) (by omega) (by omega)
+    rw [segment_singleton] at hb'
+    simp only [cutCount, hit, ↓reduceIte] at hb'
+    rw [← hi]
+    exact hm (by omega)
+
+/-- Every nonzero point inside a sphere lies on a positive weighted dilation of the sphere. -/
+theorem weighted_sphere_representation {n : ℕ} (w : Fin n → ℕ) (hw : ∀ i, 1 ≤ w i)
+    (x : Fin n → ℝ) (ρ : ℝ) (hx : 0 < vecNorm x) (hρ : vecNorm x ≤ ρ) :
+    ∃ t : ℝ, 0 < t ∧ t ≤ 1 ∧ ∃ v : Fin n → ℝ, vecNorm v = ρ ∧ dilate w t v = x := by
+  let B := ρ / vecNorm x
+  have hB : 1 ≤ B := (one_le_div hx).mpr hρ
+  let f (s : ℝ) := vecNorm (dilate w s x)
+  have hcont : Continuous f := by unfold f vecNorm dilate; fun_prop
+  have h1 : f 1 = vecNorm x := by simp [f, dilate, vecNorm]
+  have hg : vecNorm (B • x) ≤ f B := by
+    apply vecNorm_le_abs
+    intro i
+    simp only [dilate, Pi.smul_apply, smul_eq_mul, abs_mul,
+      abs_of_nonneg (zero_le_one.trans hB), abs_of_nonneg (pow_nonneg (zero_le_one.trans hB) _)]
+    apply mul_le_mul_of_nonneg_right _ (abs_nonneg _)
+    simpa using pow_le_pow_right₀ hB (hw i)
+  have htop : ρ ≤ f B := by
+    rw [norm_smul_vec, abs_of_nonneg (zero_le_one.trans hB), show B * vecNorm x = ρ from
+      div_mul_cancel₀ ρ hx.ne'] at hg
+    exact hg
+  obtain ⟨s, hs, he⟩ := intermediate_value_Icc hB hcont.continuousOn ⟨h1 ▸ hρ, htop⟩
+  have hp : 0 < s := lt_of_lt_of_le zero_lt_one hs.1
+  refine ⟨s⁻¹, inv_pos.mpr hp, inv_le_one_of_one_le₀ hs.1, dilate w s x, he, ?_⟩
+  funext i
+  simp [dilate, hp.ne']
+
+/-- A uniform relative-error adjoint bound on a sphere extends, with the same constants,
+to every point of its punctured ball. Both the covector and the point are rescaled. -/
+theorem weighted_ball_bound {n m D K : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hD : 0 < D) (hDK : D ≤ K) (hw : ∀ i, 1 ≤ w i)
+    (hF : ∀ x i j, DifferentiableAt ℝ (fun h : ℝ ↦ F (Function.update x i (x i + h)) j) 0)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (ρ c η : ℝ) (hc : 0 ≤ c)
+    (hsphere : ∀ v z, vecNorm v = ρ → vecNorm (z - F v) ≤ η * vecNorm (F v) →
+      c * vecNorm (F v) ^ (2 - 1 / (K : ℝ)) ≤ vecNorm (jacAdj F v z))
+    (x : Fin n → ℝ) (Z : Fin m → ℝ) (hx : 0 < vecNorm x) (hρ : vecNorm x ≤ ρ)
+    (hZ : vecNorm (Z - F x) ≤ η * vecNorm (F x)) :
+    c * vecNorm (F x) ^ (2 - 1 / (K : ℝ)) ≤ vecNorm (jacAdj F x Z) := by
+  obtain ⟨t, ht, ht1, v, hv, rfl⟩ := weighted_sphere_representation w hw x ρ hx hρ
+  let z := (t ^ D)⁻¹ • Z
+  have htD := pow_pos ht D
+  have hz : t ^ D • z = Z := by simp [z, smul_smul, htD.ne']
+  have hd : vecNorm (z - F v) ≤ η * vecNorm (F v) := by
+    rw [← hz, hscale t ht, ← smul_sub, norm_smul_vec, norm_smul_vec, abs_of_pos htD,
+      mul_left_comm] at hZ
+    exact le_of_mul_le_mul_left hZ htD
+  simpa only [hz] using weighted_ray_bound w F hD hDK hw hF hscale c hc v z (hsphere v z hv hd) t ht ht1
 
 end FactorizationExponents

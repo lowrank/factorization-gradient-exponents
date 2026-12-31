@@ -23,7 +23,7 @@ Deep matrix factorization, gradient inequality, matrix rank, rank stratification
 
 \section{Introduction}
 
-Let $M$ be a real $d\times d$ matrix of rank $0<r<d$. For a tuple
+Let $M$ be a real $d\times d$ matrix of rank $0<r<d$. For $L\ge1$ and a tuple
 $W=(W_1,\ldots,W_L)$ of square matrices of size $d$ we set
 \begin{equation}\label{eq:loss}
  P(W)=W_L\cdots W_1,\qquad H(W)=\|P(W)-M\|_F^2 .
@@ -457,8 +457,8 @@ intervals with multiplicity.
 
 \begin{corollary}\label{cor:small}
 The exponent is $1/2$ exactly when $e=0$. If $e=1$, it is $3/4$.
-If every singular factor has rank $r$, the exponent is $1-1/(2m)$,
-where $m$ counts the singular factors.
+If one factor has rank $r$, the exponent is $1-1/(2m)$, where $m$
+counts all the singular factors.
 \end{corollary}
 
 \begin{proof}
@@ -467,10 +467,11 @@ $|J|\le e+1$. If $e>0$, extend an interior interval on both sides by
 adjacent intervals. This gives a list~\eqref{eq:clean} with at least
 two breaks. These two bounds settle $e=0,1$ and exclude $1/2$ for $e>0$.
 
-Any break must occur at a singular layer. If all such layers have rank
-$r$, take them all as $J$ and put all $d-r-1$ additional breaks at one
-of them. An interval containing that layer has product rank exactly $r$.
-An interval containing another break has nullity at least one. This
+Any break must occur at a singular layer. Suppose that one factor has
+rank $r$. Take all singular layers as $J$ and put the $d-r-1$ additional
+breaks at the factor of rank $r$. A subproduct containing that factor has
+rank at most $r$ and at least the rank $r$ of the whole product. A
+subproduct containing another break has nullity at least one. This
 verifies~\eqref{eq:rank-test} and gives $K=m$. If $r=d-1$, every
 singular factor necessarily has rank $r$.
 \end{proof}
@@ -543,10 +544,11 @@ endpoint exponent itself. Varying the number of singular factors for
 a corank-one target realizes every value $1-1/(2k)$ with $1\le k\le L$.
 
 The accompanying Lean development verifies the matrix derivative, the
-path obstruction in the ambient space, the two-parameter cubic example
-and the sharp square-root result with invertible surrounding products.
-The general stratum induction and its transfer to matrix coordinates
-remain to be formalized. The verified statements are listed with the
+lower-bound paths, the overlap count, and the weighted adjoint estimate
+on the punctured ball. It also checks the three-factor rank test and the
+sharp square-root result with invertible surrounding products. The
+interval coordinates, their closure and the transfer of the gradient
+estimate still require formal proofs. The verified statements are listed with the
 \href{https://github.com/lowrank/factorization-gradient-exponents}{formalization}.
 
 \bibliographystyle{siam}

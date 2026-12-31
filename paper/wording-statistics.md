@@ -8,18 +8,18 @@ The same counter was applied to both TeX sources. It excludes mathematical expre
 | Abstract, sentences | 5 | 5 |
 | Abstract, mean words per sentence | 13.2 | 14.4 |
 | Abstract, median words per sentence | 13 | 15 |
-| Main text, prose words | 2598 | 2923 |
-| Main text, sentences | 293 | 294 |
-| Main text, mean words per sentence | 8.87 | 9.94 |
+| Main text, prose words | 2598 | 2948 |
+| Main text, sentences | 293 | 296 |
+| Main text, mean words per sentence | 8.87 | 9.96 |
 | Main text, median words per sentence | 8 | 9.0 |
 
 | Word per 1,000 main-text prose words | Reference | This manuscript |
 |---|---:|---:|
-| we | 24.2 | 9.6 |
-| since | 4.2 | 3.8 |
-| by | 9.2 | 8.9 |
+| we | 24.2 | 9.5 |
+| since | 4.2 | 3.7 |
+| by | 9.2 | 8.8 |
 | then | 13.1 | 3.1 |
-| thus | 6.2 | 2.1 |
+| thus | 6.2 | 2.0 |
 | hence | 0.4 | 0.7 |
 | therefore | 5.0 | 2.4 |
 | because | 1.9 | 0.3 |

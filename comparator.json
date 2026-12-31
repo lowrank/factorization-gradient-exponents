@@ -21,7 +21,16 @@
     "FactorizationExponents.invertible_neighbors_sharp",
     "FactorizationExponents.cubic_witness_loss",
     "FactorizationExponents.cubic_witness_gradient",
-    "FactorizationExponents.cubic_witness_lower"
+    "FactorizationExponents.cubic_witness_lower",
+    "FactorizationExponents.overlap_rank_budget",
+    "FactorizationExponents.overlap_feasible",
+    "FactorizationExponents.weighted_adjoint_identity",
+    "FactorizationExponents.weighted_ray_bound",
+    "FactorizationExponents.weighted_sphere_representation",
+    "FactorizationExponents.weighted_ball_bound",
+    "FactorizationExponents.three_breaks_iff",
+    "FactorizationExponents.cubic_iff_rank_test",
+    "FactorizationExponents.min_rank_factor_breaks"
   ],
   "permitted_axioms": [
     "propext",
