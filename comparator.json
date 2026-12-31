@@ -30,7 +30,16 @@
     "FactorizationExponents.weighted_ball_bound",
     "FactorizationExponents.three_breaks_iff",
     "FactorizationExponents.cubic_iff_rank_test",
-    "FactorizationExponents.min_rank_factor_breaks"
+    "FactorizationExponents.min_rank_factor_breaks",
+    "FactorizationExponents.finiteBudget_iff",
+    "FactorizationExponents.feasibleMaximum_spec",
+    "FactorizationExponents.exists_feasible_matrix",
+    "FactorizationExponents.matrix_maximum_spec",
+    "FactorizationExponents.four_projection_breaks",
+    "FactorizationExponents.weighted_euler",
+    "FactorizationExponents.weighted_euler_bound",
+    "FactorizationExponents.uniform_adjoint_on_compact",
+    "FactorizationExponents.weighted_reduction_to_zeros"
   ],
   "permitted_axioms": [
     "propext",

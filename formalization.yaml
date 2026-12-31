@@ -10,7 +10,8 @@ project:
     development checks ambient matrix gradient obstructions, exact cubic witnesses, nullity
     identities, feasible breaks from interval paths, the weighted sphere-to-ball argument,
     both three-factor rank tests, and the sharp square-root case with invertible surrounding
-    products. It computes the largest feasible set when one factor has target rank.
+    products. It verifies the finite rank computation for every singular product, and the
+    analytic reduction to zeros on a sphere for differentiable weighted-homogeneous maps.
   authors: [Yimin Zhong]
   responsible_maintainers: [Yimin Zhong]
   license: Apache-2.0
@@ -100,3 +101,21 @@ alignment:
     source: The interior-interval count and the four rank inequalities are equivalent for actual three-factor products.
   - declaration: FactorizationExponents.min_rank_factor_breaks
     source: When one factor has the same rank as the singular product, the maximum feasible number of breaks is exactly the number of singular factors.
+  - declaration: FactorizationExponents.finiteBudget_iff
+    source: The finite search with bounded layer indices is equivalent to the list-based definition of a feasible break set.
+  - declaration: FactorizationExponents.feasibleMaximum_spec
+    source: Exact computation of the largest feasible cardinality from an integer segment-nullity table admitting at least one feasible set.
+  - declaration: FactorizationExponents.exists_feasible_matrix
+    source: Every singular product of square real matrices has a feasible nonempty break set, obtained directly by the first crossings of the prefix nullities.
+  - declaration: FactorizationExponents.matrix_maximum_spec
+    source: For every actual matrix tuple with singular product, the evaluated maximum is positive and satisfies the full rank budget.
+  - declaration: FactorizationExponents.four_projection_breaks
+    source: The exact rank computation at the four coordinate projections of Section 5 has value two.
+  - declaration: FactorizationExponents.weighted_euler
+    source: Euler identity for an arbitrary covector and the genuine coordinate derivatives of a weighted-homogeneous residual.
+  - declaration: FactorizationExponents.weighted_euler_bound
+    source: Euler lower bound for the Jacobian adjoint under half-relative perturbations of the residual.
+  - declaration: FactorizationExponents.uniform_adjoint_on_compact
+    source: Local relative-error adjoint estimates on a compact set have uniform positive constants.
+  - declaration: FactorizationExponents.weighted_reduction_to_zeros
+    source: For a differentiable weighted-homogeneous residual, local relative-error estimates at the zeros on a sphere imply the bound on the whole enclosed punctured ball.

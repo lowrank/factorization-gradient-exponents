@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -156,6 +157,21 @@ def LargestFeasible (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) (K : ℕ) : Pr
   (∃ J : Finset ℕ, Feasible L d r nullity J ∧ J.card = K) ∧
     ∀ J : Finset ℕ, Feasible L d r nullity J → J.card ≤ K
 
+/-- Finite search for the break budget of equation (3). The entries of `nullity` are
+supplied as natural numbers, so the search uses exact integer arithmetic. -/
+def finiteBudget (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) (J : Finset ℕ) : Prop :=
+  J.Nonempty ∧ J ⊆ Finset.Icc 1 L ∧
+  ∃ v : Fin (d-r-1) → Fin L, ∀ a b : Fin (L+1), a < b →
+    ((List.ofFn (fun i ↦ (v i).val+1)).filter (fun j ↦ decide (a.val < j ∧ j ≤ b.val))).length +
+      cutCount J a.val b.val ≤ nullity a.val b.val
+
+instance (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) (J : Finset ℕ) :
+    Decidable (finiteBudget L d r nullity J) := by unfold finiteBudget; infer_instance
+
+/-- The maximum feasible size, or zero when no nonempty set is feasible. -/
+def feasibleMaximum (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) : ℕ :=
+  (((Finset.Icc 1 L).powerset.filter (finiteBudget L d r nullity)).image Finset.card).max.getD 0
+
 /-- The full manuscript statement, with both existence and sharpness in the ambient matrix
 space. This definition records the outstanding theorem and is not an axiom or a proof. -/
 def PointwiseRankFormula : Prop :=
@@ -179,6 +195,12 @@ noncomputable def jacAdj {n m : ℕ} (F : (Fin n → ℝ) → Fin m → ℝ)
   ∑ j, deriv (fun h ↦ F (Function.update x i (x i + h)) j) 0 * z j
 
 noncomputable def vecNorm {n : ℕ} (x : Fin n → ℝ) : ℝ := Real.sqrt (∑ i, x i ^ 2)
+
+/-- The adjoint estimate in a neighborhood, allowing a relative perturbation of the residual. -/
+def LocalAdjoint {n m : ℕ} (F : (Fin n → ℝ) → Fin m → ℝ) (α : ℝ) (x : Fin n → ℝ) : Prop :=
+  ∃ c > (0 : ℝ), ∃ η > (0 : ℝ), ∀ᶠ y in 𝓝 x, ∀ z, vecNorm (z-F y) ≤ η * vecNorm (F y) →
+    c * vecNorm (F y)^α ≤ vecNorm (jacAdj F y z)
+
 
 /-- With three distinguished breaks, the remaining counts satisfy five proper-segment
 constraints. The whole-segment condition is the mass equality. -/
@@ -490,5 +512,91 @@ private axiom spec_min_rank_factor_breaks {d L : ℕ} (W : Fin L → Mat d) (i�
 theorem min_rank_factor_breaks {d L : ℕ} (W : Fin L → Mat d) (i₀ : Fin L)
     (hsing : (W i₀).rank < d) (hr : (W i₀).rank = (product (List.ofFn W)).rank) :
     LargestFeasible L d (product (List.ofFn W)).rank (segmentNullity W) (singularLayers W).card := @spec_min_rank_factor_breaks d L W i₀ hsing hr
+
+private axiom spec_finiteBudget_iff (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) (J : Finset ℕ) :
+    finiteBudget L d r nullity J ↔ Feasible L d r nullity J
+
+theorem finiteBudget_iff (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) (J : Finset ℕ) :
+    finiteBudget L d r nullity J ↔ Feasible L d r nullity J := @spec_finiteBudget_iff L d r nullity J
+
+private axiom spec_feasibleMaximum_spec (L d r : ℕ) (nullity : ℕ → ℕ → ℕ)
+    (h : ∃ J, Feasible L d r nullity J) :
+    LargestFeasible L d r nullity (feasibleMaximum L d r nullity)
+
+theorem feasibleMaximum_spec (L d r : ℕ) (nullity : ℕ → ℕ → ℕ)
+    (h : ∃ J, Feasible L d r nullity J) :
+    LargestFeasible L d r nullity (feasibleMaximum L d r nullity) := @spec_feasibleMaximum_spec L d r nullity h
+
+private axiom spec_exists_feasible_matrix {d L : ℕ} (W : Fin L → Mat d)
+    (hr : (product (List.ofFn W)).rank < d) :
+    ∃ J, Feasible L d (product (List.ofFn W)).rank (segmentNullity W) J
+
+theorem exists_feasible_matrix {d L : ℕ} (W : Fin L → Mat d)
+    (hr : (product (List.ofFn W)).rank < d) :
+    ∃ J, Feasible L d (product (List.ofFn W)).rank (segmentNullity W) J := @spec_exists_feasible_matrix d L W hr
+
+private axiom spec_matrix_maximum_spec {d L : ℕ} (W : Fin L → Mat d) (hr : (product (List.ofFn W)).rank < d) :
+    let K := feasibleMaximum L d (product (List.ofFn W)).rank (segmentNullity W)
+    0 < K ∧ LargestFeasible L d (product (List.ofFn W)).rank (segmentNullity W) K
+
+theorem matrix_maximum_spec {d L : ℕ} (W : Fin L → Mat d) (hr : (product (List.ofFn W)).rank < d) :
+    let K := feasibleMaximum L d (product (List.ofFn W)).rank (segmentNullity W)
+    0 < K ∧ LargestFeasible L d (product (List.ofFn W)).rank (segmentNullity W) K := @spec_matrix_maximum_spec d L W hr
+
+private axiom spec_four_projection_breaks :
+    feasibleMaximum 4 4 1 (fun a b ↦ ((([1, 2, 2, 3] : List ℕ).take b).drop a).eraseDups.length) = 2
+
+theorem four_projection_breaks :
+    feasibleMaximum 4 4 1 (fun a b ↦ ((([1, 2, 2, 3] : List ℕ).take b).drop a).eraseDups.length) = 2 := @spec_four_projection_breaks
+
+private axiom spec_weighted_euler {n m D : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (x : Fin n → ℝ) (z : Fin m → ℝ) (hF : ∀ j, DifferentiableAt ℝ (fun y ↦ F y j) x) :
+    (∑ i, ((w i : ℝ) * x i) * jacAdj F x z i) = (D : ℝ) * ∑ j, F x j * z j
+
+theorem weighted_euler {n m D : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (x : Fin n → ℝ) (z : Fin m → ℝ) (hF : ∀ j, DifferentiableAt ℝ (fun y ↦ F y j) x) :
+    (∑ i, ((w i : ℝ) * x i) * jacAdj F x z i) = (D : ℝ) * ∑ j, F x j * z j := @spec_weighted_euler n m D w F hscale x z hF
+
+private axiom spec_weighted_euler_bound {n m D : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (x : Fin n → ℝ) (z : Fin m → ℝ) (hF : ∀ j, DifferentiableAt ℝ (fun y ↦ F y j) x)
+    (hz : vecNorm (z - F x) ≤ (1/2) * vecNorm (F x)) :
+    ((D : ℝ)/2) * vecNorm (F x)^2 ≤
+      vecNorm (fun i ↦ (w i : ℝ) * x i) * vecNorm (jacAdj F x z)
+
+theorem weighted_euler_bound {n m D : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (x : Fin n → ℝ) (z : Fin m → ℝ) (hF : ∀ j, DifferentiableAt ℝ (fun y ↦ F y j) x)
+    (hz : vecNorm (z - F x) ≤ (1/2) * vecNorm (F x)) :
+    ((D : ℝ)/2) * vecNorm (F x)^2 ≤
+      vecNorm (fun i ↦ (w i : ℝ) * x i) * vecNorm (jacAdj F x z) := @spec_weighted_euler_bound n m D w F hscale x z hF hz
+
+private axiom spec_uniform_adjoint_on_compact {n m : ℕ} (F : (Fin n → ℝ) → Fin m → ℝ) (α : ℝ)
+    (S : Set (Fin n → ℝ)) (hs : IsCompact S) (h : ∀ x ∈ S, LocalAdjoint F α x) :
+    ∃ c > (0 : ℝ), ∃ η > (0 : ℝ), ∀ x ∈ S, ∀ z, vecNorm (z-F x) ≤ η * vecNorm (F x) →
+      c * vecNorm (F x)^α ≤ vecNorm (jacAdj F x z)
+
+theorem uniform_adjoint_on_compact {n m : ℕ} (F : (Fin n → ℝ) → Fin m → ℝ) (α : ℝ)
+    (S : Set (Fin n → ℝ)) (hs : IsCompact S) (h : ∀ x ∈ S, LocalAdjoint F α x) :
+    ∃ c > (0 : ℝ), ∃ η > (0 : ℝ), ∀ x ∈ S, ∀ z, vecNorm (z-F x) ≤ η * vecNorm (F x) →
+      c * vecNorm (F x)^α ≤ vecNorm (jacAdj F x z) := @spec_uniform_adjoint_on_compact n m F α S hs h
+
+private axiom spec_weighted_reduction_to_zeros {n m D K : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hD : 0 < D) (hDK : D ≤ K) (hw : ∀ i, 1 ≤ w i)
+    (hF : ∀ x j, DifferentiableAt ℝ (fun y ↦ F y j) x)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (ρ : ℝ) (hzero : ∀ x, vecNorm x = ρ → vecNorm (F x) = 0 → LocalAdjoint F (2-1/(K:ℝ)) x) :
+    ∃ c > (0:ℝ), ∃ η > (0:ℝ), ∀ x z, 0 < vecNorm x → vecNorm x ≤ ρ →
+      vecNorm (z-F x) ≤ η * vecNorm (F x) → c * vecNorm (F x)^(2-1/(K:ℝ)) ≤ vecNorm (jacAdj F x z)
+
+theorem weighted_reduction_to_zeros {n m D K : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hD : 0 < D) (hDK : D ≤ K) (hw : ∀ i, 1 ≤ w i)
+    (hF : ∀ x j, DifferentiableAt ℝ (fun y ↦ F y j) x)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (ρ : ℝ) (hzero : ∀ x, vecNorm x = ρ → vecNorm (F x) = 0 → LocalAdjoint F (2-1/(K:ℝ)) x) :
+    ∃ c > (0:ℝ), ∃ η > (0:ℝ), ∀ x z, 0 < vecNorm x → vecNorm x ≤ ρ →
+      vecNorm (z-F x) ≤ η * vecNorm (F x) → c * vecNorm (F x)^(2-1/(K:ℝ)) ≤ vecNorm (jacAdj F x z) := @spec_weighted_reduction_to_zeros n m D K w F hD hDK hw hF hscale ρ hzero
 
 end FactorizationExponents

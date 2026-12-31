@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -156,6 +157,21 @@ def LargestFeasible (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) (K : ℕ) : Pr
   (∃ J : Finset ℕ, Feasible L d r nullity J ∧ J.card = K) ∧
     ∀ J : Finset ℕ, Feasible L d r nullity J → J.card ≤ K
 
+/-- Finite search for the break budget of equation (3). The entries of `nullity` are
+supplied as natural numbers, so the search uses exact integer arithmetic. -/
+def finiteBudget (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) (J : Finset ℕ) : Prop :=
+  J.Nonempty ∧ J ⊆ Finset.Icc 1 L ∧
+  ∃ v : Fin (d-r-1) → Fin L, ∀ a b : Fin (L+1), a < b →
+    ((List.ofFn (fun i ↦ (v i).val+1)).filter (fun j ↦ decide (a.val < j ∧ j ≤ b.val))).length +
+      cutCount J a.val b.val ≤ nullity a.val b.val
+
+instance (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) (J : Finset ℕ) :
+    Decidable (finiteBudget L d r nullity J) := by unfold finiteBudget; infer_instance
+
+/-- The maximum feasible size, or zero when no nonempty set is feasible. -/
+def feasibleMaximum (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) : ℕ :=
+  (((Finset.Icc 1 L).powerset.filter (finiteBudget L d r nullity)).image Finset.card).max.getD 0
+
 /-- The full manuscript statement, with both existence and sharpness in the ambient matrix
 space. This definition records the outstanding theorem and is not an axiom or a proof. -/
 def PointwiseRankFormula : Prop :=
@@ -179,6 +195,12 @@ noncomputable def jacAdj {n m : ℕ} (F : (Fin n → ℝ) → Fin m → ℝ)
   ∑ j, deriv (fun h ↦ F (Function.update x i (x i + h)) j) 0 * z j
 
 noncomputable def vecNorm {n : ℕ} (x : Fin n → ℝ) : ℝ := Real.sqrt (∑ i, x i ^ 2)
+
+/-- The adjoint estimate in a neighborhood, allowing a relative perturbation of the residual. -/
+def LocalAdjoint {n m : ℕ} (F : (Fin n → ℝ) → Fin m → ℝ) (α : ℝ) (x : Fin n → ℝ) : Prop :=
+  ∃ c > (0 : ℝ), ∃ η > (0 : ℝ), ∀ᶠ y in 𝓝 x, ∀ z, vecNorm (z-F y) ≤ η * vecNorm (F y) →
+    c * vecNorm (F y)^α ≤ vecNorm (jacAdj F y z)
+
 
 /-- With three distinguished breaks, the remaining counts satisfy five proper-segment
 constraints. The whole-segment condition is the mass equality. -/
@@ -1345,5 +1367,350 @@ theorem weighted_ball_bound {n m D K : ℕ} (w : Fin n → ℕ) (F : (Fin n → 
       mul_left_comm] at hZ
     exact le_of_mul_le_mul_left hZ htD
   simpa only [hz] using weighted_ray_bound w F hD hDK hw hF hscale c hc v z (hsphere v z hv hd) t ht ht1
+
+theorem finiteBudget_iff (L d r : ℕ) (nullity : ℕ → ℕ → ℕ) (J : Finset ℕ) :
+    finiteBudget L d r nullity J ↔ Feasible L d r nullity J := by
+  constructor
+  · rintro ⟨hne, hJ, v, hv⟩
+    refine ⟨hne, hJ, List.ofFn (fun i ↦ (v i).val+1), List.length_ofFn, ?_, ?_⟩
+    · intro j hj
+      obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hj
+      exact ⟨Nat.succ_pos _, (v i).isLt⟩
+    · intro a b hab hb
+      exact hv ⟨a, by omega⟩ ⟨b, by omega⟩ hab
+  · rintro ⟨hne, hJ, extra, hlen, hall, hbud⟩
+    let atIndex (i : Fin (d-r-1)) := extra[i.val]'(by omega)
+    have hi (i : Fin (d-r-1)) : 1 ≤ atIndex i ∧ atIndex i ≤ L :=
+      hall _ (List.getElem_mem (by omega))
+    let v (i : Fin (d-r-1)) : Fin L := ⟨atIndex i-1, by have := hi i; omega⟩
+    have he : List.ofFn (fun i ↦ (v i).val+1) = extra := by
+      apply List.ext_getElem
+      · simp [hlen]
+      · intro i h₁ h₂
+        rw [List.getElem_ofFn]
+        exact Nat.sub_add_cancel (hi _).1
+    refine ⟨hne, hJ, v, ?_⟩
+    intro a b hab
+    rw [he]
+    exact hbud a.val b.val hab (by omega)
+
+theorem feasibleMaximum_spec (L d r : ℕ) (nullity : ℕ → ℕ → ℕ)
+    (h : ∃ J, Feasible L d r nullity J) :
+    LargestFeasible L d r nullity (feasibleMaximum L d r nullity) := by
+  classical
+  let good := (Finset.Icc 1 L).powerset.filter (finiteBudget L d r nullity)
+  let sizes := good.image Finset.card
+  have hg (J : Finset ℕ) : J ∈ good ↔ Feasible L d r nullity J := by
+    constructor
+    · intro hj
+      exact (finiteBudget_iff L d r nullity J).mp (Finset.mem_filter.mp hj).2
+    · intro hj
+      exact Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hj.2.1, (finiteBudget_iff L d r nullity J).mpr hj⟩
+  obtain ⟨J₀, hj₀⟩ := h
+  have hne : sizes.Nonempty := ⟨J₀.card, Finset.mem_image_of_mem _ ((hg J₀).mpr hj₀)⟩
+  have hmax : feasibleMaximum L d r nullity = sizes.max' hne := by
+    show sizes.max.getD 0 = _
+    rw [← Finset.coe_max' hne]
+    rfl
+  rw [hmax]
+  constructor
+  · obtain ⟨J, hj, he⟩ := Finset.mem_image.mp (sizes.max'_mem hne)
+    exact ⟨J, (hg J).mp hj, he⟩
+  · intro J hj
+    exact sizes.le_max' _ (Finset.mem_image_of_mem _ ((hg J).mpr hj))
+
+private theorem prefix_segment_nullity {d L : ℕ} (W : Fin L → Mat d) (a b : ℕ) (hab : a ≤ b) :
+    segmentNullity W 0 a ≤ segmentNullity W 0 b ∧
+      segmentNullity W 0 b ≤ segmentNullity W 0 a + segmentNullity W a b := by
+  let xs := List.ofFn W
+  let A := product (xs.take a)
+  let B := product ((xs.take b).drop a)
+  have hs := List.take_append_drop a (xs.take b)
+  rw [List.take_take, Nat.min_eq_left hab] at hs
+  have he : product (xs.take b) = B * A := by rw [← hs]; simp [A, B, product]
+  have h₁ := Matrix.rank_mul_le_right B A
+  have h₂ := Matrix.rank_mul_ge B A
+  have hA := Matrix.rank_le_width A
+  have hB := Matrix.rank_le_width B
+  simp only [Fintype.card_fin] at h₂
+  simp only [segmentNullity, List.drop_zero]
+  change d - A.rank ≤ d - (product (xs.take b)).rank ∧
+    d - (product (xs.take b)).rank ≤ d - A.rank + (d-B.rank)
+  rw [he]
+  omega
+
+/-- First crossing of each prefix nullity level assigns one death to an actual matrix
+layer. Sylvester's rank inequality bounds how many can fall in any one segment. -/
+theorem exists_feasible_matrix {d L : ℕ} (W : Fin L → Mat d)
+    (hr : (product (List.ofFn W)).rank < d) :
+    ∃ J, Feasible L d (product (List.ofFn W)).rank (segmentNullity W) J := by
+  classical
+  let r := (product (List.ofFn W)).rank
+  let N (j : ℕ) := segmentNullity W 0 j
+  have hN₀ : N 0 = 0 := by simp [N, segmentNullity, product, Matrix.rank_one]
+  have htake : (List.ofFn W).take L = List.ofFn W := List.take_of_length_le (by simp)
+  have hNL : N L = d-r := by simp [N, r, segmentNullity, htake]
+  have hcross (i : Fin (d-r)) : ∃ j, i.val < N j := ⟨L, by rw [hNL]; exact i.isLt⟩
+  let cut (i : Fin (d-r)) := Nat.find (hcross i)
+  have hcut (i : Fin (d-r)) : i.val < N (cut i) := Nat.find_spec (hcross i)
+  have hlow (i : Fin (d-r)) : 1 ≤ cut i := by
+    have h := hcut i
+    by_contra! hn
+    have he : cut i = 0 := by omega
+    rw [he, hN₀] at h
+    omega
+  have hupp (i : Fin (d-r)) : cut i ≤ L := Nat.find_min' (hcross i) (by rw [hNL]; exact i.isLt)
+  let i₀ : Fin (d-r) := ⟨0, by dsimp [r]; omega⟩
+  let S := (Finset.univ : Finset (Fin (d-r))).erase i₀
+  refine ⟨{cut i₀}, ⟨⟨cut i₀, Finset.mem_singleton_self _⟩, ?_, S.toList.map cut, ?_, ?_, ?_⟩⟩
+  · exact Finset.singleton_subset_iff.mpr (Finset.mem_Icc.mpr ⟨hlow _, hupp _⟩)
+  · simp [S, r]
+  · rintro j hj
+    obtain ⟨i, _, rfl⟩ := List.mem_map.mp hj
+    exact ⟨hlow _, hupp _⟩
+  · intro a b hab _
+    let hit (i : Fin (d-r)) := a < cut i ∧ cut i ≤ b
+    let T := Finset.univ.filter hit
+    have hcap : T.image Fin.val ⊆ Finset.Ico (N a) (N b) := by
+      intro x hx
+      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
+      obtain ⟨hl, hu⟩ := (Finset.mem_filter.mp hi).2
+      have h₁ := Nat.find_min (hcross i) hl
+      have h₂ : N (cut i) ≤ N b := (prefix_segment_nullity W _ _ hu).1
+      exact Finset.mem_Ico.mpr ⟨Nat.le_of_not_gt h₁, lt_of_lt_of_le (hcut i) h₂⟩
+    have hbound : T.card ≤ segmentNullity W a b := by
+      have hcard := Finset.card_le_card hcap
+      rw [Finset.card_image_of_injective _ Fin.val_injective, Nat.card_Ico] at hcard
+      have hNb : N b ≤ N a + segmentNullity W a b := (prefix_segment_nullity W _ _ hab.le).2
+      omega
+    have hlen : ((S.toList.map cut).filter (fun j ↦ decide (a < j ∧ j ≤ b))).length =
+        (S.filter hit).card := by
+      have he := S.nodup_toList.card_eq_countP (P := hit)
+      rw [Finset.toList_toFinset, List.countP_eq_length_filter] at he
+      rw [List.filter_map, List.length_map, he]
+      rfl
+    rw [hlen, show S.filter hit = T.erase i₀ from Finset.filter_erase _ _ _]
+    by_cases h₀ : hit i₀
+    · have hm : i₀ ∈ T := Finset.mem_filter.mpr ⟨Finset.mem_univ _, h₀⟩
+      have hsz := Finset.card_pos.mpr (show T.Nonempty from ⟨i₀, hm⟩)
+      have hpos : (({cut i₀} : Finset ℕ).filter (fun j ↦ a < j ∧ j ≤ b)).Nonempty :=
+        ⟨_, Finset.mem_filter.mpr ⟨Finset.mem_singleton_self _, h₀⟩⟩
+      rw [Finset.card_erase_of_mem hm]
+      simp only [cutCount, hpos, ↓reduceIte]
+      omega
+    · have hm : i₀ ∉ T := fun hi ↦ h₀ (Finset.mem_filter.mp hi).2
+      have hno : ¬(({cut i₀} : Finset ℕ).filter (fun j ↦ a < j ∧ j ≤ b)).Nonempty := by
+        rintro ⟨j, hj⟩
+        obtain ⟨hm', hh'⟩ := Finset.mem_filter.mp hj
+        obtain rfl := Finset.mem_singleton.mp hm'
+        exact h₀ hh'
+      simpa only [Finset.erase_eq_of_notMem hm, cutCount, hno, ↓reduceIte, Nat.add_zero] using hbound
+
+/-- End-to-end correctness and positivity of the finite computation on the consecutive
+product nullities of every matrix tuple with singular product. -/
+theorem matrix_maximum_spec {d L : ℕ} (W : Fin L → Mat d) (hr : (product (List.ofFn W)).rank < d) :
+    let K := feasibleMaximum L d (product (List.ofFn W)).rank (segmentNullity W)
+    0 < K ∧ LargestFeasible L d (product (List.ofFn W)).rank (segmentNullity W) K := by
+  have h := feasibleMaximum_spec _ _ _ _ (exists_feasible_matrix W hr)
+  obtain ⟨J, hj, he⟩ := h.1
+  exact ⟨he ▸ Finset.card_pos.mpr hj.1, h⟩
+
+/-- The four projections in Section 5 kill coordinates 1, 2, 2 and 3. -/
+theorem four_projection_breaks :
+    feasibleMaximum 4 4 1 (fun a b ↦ ((([1, 2, 2, 3] : List ℕ).take b).drop a).eraseDups.length) = 2 := by
+  decide
+
+private theorem coordinate_line {n : ℕ} (x : Fin n → ℝ) (i : Fin n) :
+    HasDerivAt (fun t : ℝ ↦ Function.update x i (x i+t)) (Pi.single i 1) 0 := by
+  apply hasDerivAt_pi.mpr
+  intro l
+  by_cases he : l = i
+  · subst l
+    simpa using (hasDerivAt_id (0 : ℝ)).const_add (x i)
+  · simpa only [Function.update_of_ne he, Pi.single_apply, he, ↓reduceIte] using
+      (hasDerivAt_const (0 : ℝ) (x l))
+
+private theorem coordinate_jacobian {n : ℕ} (G : (Fin n → ℝ) → ℝ) (x : Fin n → ℝ)
+    (h : DifferentiableAt ℝ G x) (i : Fin n) :
+    deriv (fun t ↦ G (Function.update x i (x i+t))) 0 = fderiv ℝ G x (Pi.single i 1) := by
+  have hh := h.hasFDerivAt.comp_hasDerivAt_of_eq 0 (coordinate_line x i) (by simp)
+  exact hh.deriv
+
+/-- Euler's identity for weighted homogeneity in the same coordinate Jacobian used in
+the sphere-to-ball theorem. The covector is arbitrary. -/
+theorem weighted_euler {n m D : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (x : Fin n → ℝ) (z : Fin m → ℝ) (hF : ∀ j, DifferentiableAt ℝ (fun y ↦ F y j) x) :
+    (∑ i, ((w i : ℝ) * x i) * jacAdj F x z i) = (D : ℝ) * ∑ j, F x j * z j := by
+  let v := fun i ↦ (w i : ℝ) * x i
+  have hd : HasDerivAt (fun t ↦ dilate w t x) v 1 := by
+    apply hasDerivAt_pi.mpr
+    intro i
+    simpa [v, dilate] using (hasDerivAt_pow (w i) (1 : ℝ)).mul_const (x i)
+  have h1 : x = dilate w 1 x := by funext i; simp [dilate]
+  have hv : v = ∑ i, (v i) • Pi.single i (1 : ℝ) := by
+    funext j
+    simp [Finset.sum_apply, Pi.single_apply]
+  have hy j : ∑ i, v i * deriv (fun t ↦ F (Function.update x i (x i+t)) j) 0 = (D : ℝ) * F x j := by
+    let G := fun y ↦ F y j
+    have he := (hF j).hasFDerivAt.comp_hasDerivAt_of_eq 1 hd h1
+    have hpow : HasDerivAt (fun t : ℝ ↦ F (dilate w t x) j) ((D : ℝ) * F x j) 1 := by
+      apply HasDerivAt.congr_of_eventuallyEq (f := fun t : ℝ ↦ t ^ D * F x j)
+      · simpa using (hasDerivAt_pow D (1 : ℝ)).mul_const (F x j)
+      · filter_upwards [lt_mem_nhds (show (0 : ℝ) < 1 by norm_num)] with t ht
+        simp [hscale t ht x]
+    have heq : fderiv ℝ G x v = (D : ℝ) * F x j := he.unique hpow
+    rw [hv, map_sum] at heq
+    simp only [map_smul, smul_eq_mul] at heq
+    calc
+      _ = ∑ i, v i * fderiv ℝ G x (Pi.single i 1) := by
+        apply Finset.sum_congr rfl
+        intro i _
+        rw [coordinate_jacobian G x (hF j) i]
+      _ = _ := heq
+  change (∑ i, v i * jacAdj F x z i) = _
+  simp only [jacAdj, Finset.mul_sum, ← mul_assoc]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [← Finset.sum_mul, hy j]
+
+/-- At any point where the weighted-homogeneous residual is nonzero, Euler's identity
+controls the Jacobian adjoint against every half-relative perturbation of the residual. -/
+theorem weighted_euler_bound {n m D : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (x : Fin n → ℝ) (z : Fin m → ℝ) (hF : ∀ j, DifferentiableAt ℝ (fun y ↦ F y j) x)
+    (hz : vecNorm (z - F x) ≤ (1/2) * vecNorm (F x)) :
+    ((D : ℝ)/2) * vecNorm (F x)^2 ≤
+      vecNorm (fun i ↦ (w i : ℝ) * x i) * vecNorm (jacAdj F x z) := by
+  let y := F x
+  have he : (∑ j, y j^2) - (∑ j, y j * z j) = ∑ j, -(z j - y j) * y j := by
+    rw [← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
+  have hc : (∑ j, -(z j-y j) * y j) ≤ vecNorm (z-y) * vecNorm y := by
+    simpa only [vecNorm, Pi.sub_apply, even_two.neg_pow] using
+      Real.sum_mul_le_sqrt_mul_sqrt Finset.univ (fun j ↦ -(z j - y j)) y
+  have hsq : vecNorm y ^ 2 = ∑ j, y j ^ 2 := Real.sq_sqrt (by positivity)
+  have hy : (1/2) * vecNorm y ^ 2 ≤ ∑ j, y j * z j := by
+    have hh := mul_le_mul_of_nonneg_right hz (show 0 ≤ vecNorm y from Real.sqrt_nonneg _)
+    change vecNorm (z-y) * vecNorm y ≤ (1/2) * vecNorm y * vecNorm y at hh
+    rw [← he, ← hsq] at hc
+    nlinarith
+  have h := mul_le_mul_of_nonneg_left hy (by positivity : (0 : ℝ) ≤ D)
+  calc
+    _ = (D : ℝ) * ((1/2) * vecNorm y ^ 2) := by dsimp [y]; ring
+    _ ≤ _ := h
+    _ = _ := (weighted_euler w F hscale x z hF).symm
+    _ ≤ _ := Real.sum_mul_le_sqrt_mul_sqrt Finset.univ (fun i ↦ (w i : ℝ) * x i) (jacAdj F x z)
+
+private theorem vecNorm_continuous {n : ℕ} : Continuous (vecNorm (n := n)) := by
+  unfold vecNorm
+  fun_prop
+
+private theorem compact_vec_sphere {n : ℕ} (ρ : ℝ) : IsCompact {x : Fin n → ℝ | vecNorm x = ρ} := by
+  apply (isCompact_univ_pi (s := fun _ : Fin n ↦ Set.Icc (-ρ) ρ) fun _ ↦ isCompact_Icc).of_isClosed_subset
+  · exact isClosed_eq vecNorm_continuous continuous_const
+  · intro x hx i _
+    have h : |x i| ≤ vecNorm x := by
+      apply (sq_le_sq₀ (abs_nonneg _) (Real.sqrt_nonneg _)).mp
+      rw [sq_abs, Real.sq_sqrt (by positivity)]
+      exact Finset.single_le_sum (f := fun j ↦ x j ^ 2) (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i)
+    exact abs_le.mp (h.trans_eq hx)
+
+/-- Local adjoint estimates have uniform constants on a compact set. Both the size of
+the constant and the tolerance of the relative perturbation may vary pointwise. -/
+theorem uniform_adjoint_on_compact {n m : ℕ} (F : (Fin n → ℝ) → Fin m → ℝ) (α : ℝ)
+    (S : Set (Fin n → ℝ)) (hs : IsCompact S) (h : ∀ x ∈ S, LocalAdjoint F α x) :
+    ∃ c > (0 : ℝ), ∃ η > (0 : ℝ), ∀ x ∈ S, ∀ z, vecNorm (z-F x) ≤ η * vecNorm (F x) →
+      c * vecNorm (F x)^α ≤ vecNorm (jacAdj F x z) := by
+  classical
+  have hh (x : S) := h x x.property
+  choose c hc η hη ev using hh
+  have hb (x : S) := Metric.eventually_nhds_iff.mp (ev x)
+  choose δ hδ hgood using hb
+  have hcover : S ⊆ ⋃ x : S, Metric.ball x.val (δ x) := by
+    intro y hy
+    exact Set.mem_iUnion.mpr ⟨⟨y,hy⟩, Metric.mem_ball_self (hδ _)⟩
+  obtain ⟨t, ht⟩ := hs.elim_finite_subcover _ (fun _ ↦ Metric.isOpen_ball) hcover
+  have lower (f : S → ℝ) (hf : ∀ x, 0 < f x) : ∃ a > (0:ℝ), ∀ x ∈ t, a ≤ f x := by
+    let vals := insert (1 : ℝ) (t.image f)
+    have hn : vals.Nonempty := ⟨1, Finset.mem_insert_self _ _⟩
+    refine ⟨vals.min' hn, ?_, fun x hx ↦ vals.min'_le _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem f hx))⟩
+    have hh' := Finset.mem_insert.mp (vals.min'_mem hn)
+    rcases hh' with he | he
+    · rw [he]; norm_num
+    · obtain ⟨x, _, he⟩ := Finset.mem_image.mp he
+      exact he ▸ hf x
+  obtain ⟨c', hc', hcT⟩ := lower c hc
+  obtain ⟨η', hη', hηT⟩ := lower η hη
+  refine ⟨c', hc', η', hη', ?_⟩
+  intro x hx z hz
+  obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (ht hx)
+  obtain ⟨hiT, hin⟩ := Set.mem_iUnion.mp hi
+  have hηle := mul_le_mul_of_nonneg_right (hηT i hiT) (show 0 ≤ vecNorm (F x) from Real.sqrt_nonneg _)
+  exact (mul_le_mul_of_nonneg_right (hcT i hiT) (Real.rpow_nonneg (Real.sqrt_nonneg _) α)).trans
+    (hgood i (Metric.mem_ball.mp hin) z (hz.trans hηle))
+
+private theorem nonzero_local_adjoint {n m D : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hD : 0 < D) (hF : ∀ x j, DifferentiableAt ℝ (fun y ↦ F y j) x)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (α : ℝ) (x : Fin n → ℝ) (hx : 0 < vecNorm (F x)) : LocalAdjoint F α x := by
+  let N (y : Fin n → ℝ) := vecNorm (F y)
+  let A (y : Fin n → ℝ) := vecNorm (fun i ↦ (w i : ℝ) * y i)
+  let q (y : Fin n → ℝ) := (((D:ℝ)/2) * (N y)^2) / ((1+A y) * (1+(N y)^α))
+  have hN (y) : 0 ≤ N y := Real.sqrt_nonneg _
+  have hA (y) : 0 ≤ A y := Real.sqrt_nonneg _
+  have hF' : Continuous F := continuous_pi fun j ↦ continuous_iff_continuousAt.mpr fun y ↦ (hF y j).continuousAt
+  have hcN : Continuous N := vecNorm_continuous.comp hF'
+  have hcA : Continuous A := by unfold A; apply vecNorm_continuous.comp; fun_prop
+  have hq0 : 0 < q x := by dsimp only [q]; have : 0 < N x := hx; positivity [hA x]
+  have hqc : ContinuousAt q x := by
+    apply ContinuousAt.div
+    · exact continuousAt_const.mul (hcN.continuousAt.pow 2)
+    · exact (continuousAt_const.add hcA.continuousAt).mul
+        (continuousAt_const.add (hcN.continuousAt.rpow_const (Or.inl hx.ne')))
+    · have := hA x; have := Real.rpow_nonneg (hN x) α; positivity
+  let c := q x / 2
+  have hc : 0 < c := half_pos hq0
+  refine ⟨c, hc, 1/2, by norm_num, ?_⟩
+  filter_upwards [hqc (lt_mem_nhds (show c < q x from half_lt_self hq0))] with y hy
+  intro z hz
+  have hα := Real.rpow_nonneg (hN y) α
+  have hden : 0 < (1+A y) * (1+(N y)^α) := by have := hA y; positivity
+  have hh := (le_div_iff₀ hden).mp (show c ≤ q y from le_of_lt hy)
+  have he := weighted_euler_bound w F hscale y z (hF y) hz
+  have he' : ((D:ℝ)/2) * (N y)^2 ≤ (1+A y) * vecNorm (jacAdj F y z) :=
+    he.trans (mul_le_mul_of_nonneg_right (by linarith : A y ≤ 1+A y) (Real.sqrt_nonneg _))
+  apply le_of_mul_le_mul_left (a := 1+A y)
+  · calc
+      (1+A y) * (c * (N y)^α) ≤ c * ((1+A y) * (1+(N y)^α)) := by
+        have hh' : 0 ≤ c * (1+A y) := mul_nonneg hc.le (by have := hA y; linarith)
+        nlinarith
+      _ ≤ _ := hh.trans he'
+  · have := hA y; linarith
+
+/-- The analytic induction step on a transverse subspace. Local estimates at its zeros
+on a single sphere imply the estimate throughout the enclosed punctured ball. -/
+theorem weighted_reduction_to_zeros {n m D K : ℕ} (w : Fin n → ℕ) (F : (Fin n → ℝ) → Fin m → ℝ)
+    (hD : 0 < D) (hDK : D ≤ K) (hw : ∀ i, 1 ≤ w i)
+    (hF : ∀ x j, DifferentiableAt ℝ (fun y ↦ F y j) x)
+    (hscale : ∀ t : ℝ, 0 < t → ∀ x, F (dilate w t x) = t ^ D • F x)
+    (ρ : ℝ) (hzero : ∀ x, vecNorm x = ρ → vecNorm (F x) = 0 → LocalAdjoint F (2-1/(K:ℝ)) x) :
+    ∃ c > (0:ℝ), ∃ η > (0:ℝ), ∀ x z, 0 < vecNorm x → vecNorm x ≤ ρ →
+      vecNorm (z-F x) ≤ η * vecNorm (F x) → c * vecNorm (F x)^(2-1/(K:ℝ)) ≤ vecNorm (jacAdj F x z) := by
+  have hloc (x : Fin n → ℝ) (hx : vecNorm x = ρ) : LocalAdjoint F (2-1/(K:ℝ)) x := by
+    rcases (Real.sqrt_nonneg (∑ j, F x j ^ 2)).lt_or_eq with hp|he
+    · exact nonzero_local_adjoint w F hD hF hscale _ x hp
+    · exact hzero x hx he.symm
+  obtain ⟨c, hc, η, hη, hs⟩ := uniform_adjoint_on_compact F _ _ (compact_vec_sphere (n := n) ρ) hloc
+  have hpartial (x : Fin n → ℝ) (i : Fin n) (j : Fin m) :
+      DifferentiableAt ℝ (fun t ↦ F (Function.update x i (x i+t)) j) 0 := by
+    have hh := (coordinate_line x i).differentiableAt
+    have hG := hF (Function.update x i (x i+(0:ℝ))) j
+    exact hG.comp 0 hh
+  exact ⟨c, hc, η, hη, fun x z hx hr hz ↦ weighted_ball_bound w F hD hDK hw hpartial hscale ρ c η hc.le
+    (fun v z hv ↦ hs v hv z) x z hx hr hz⟩
 
 end FactorizationExponents

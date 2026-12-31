@@ -59,7 +59,7 @@ For $0\le a<b\le L$ write
 \[
  n_{ab}=d-\operatorname{rank}(W_b^*\cdots W_{a+1}^*),\qquad n_{0L}=d-r .
 \]
-Given a nonempty $J\subseteq\{1,\ldots,L\}$, say that $J$ is feasible
+For a nonempty $J\subseteq\{1,\ldots,L\}$, we say that $J$ is feasible
 if there exist nonnegative integers $c_1,\ldots,c_L$ such that
 \begin{equation}\label{eq:rank-test}
  \sum_{j=1}^L c_j=d-r-1,\qquad
@@ -67,9 +67,9 @@ if there exist nonnegative integers $c_1,\ldots,c_L$ such that
                  \quad(0\le a<b\le L).
 \end{equation}
 Set $K=\max\{|J|:J\text{ is feasible}\}$. We prove below that $K\ge1$.
-The test has a direct interpretation. On one coordinate place zero
-arrows at the layers in $J$. On $c_j$ other coordinates place a single
-zero at layer $j$. Each of these coordinates contributes one to the
+The test has a direct interpretation. We place zero arrows at the layers
+in $J$ on one coordinate. At each layer $j$ we then choose $c_j$ other
+coordinates and give each its only zero there. Each of these coordinates contributes one to the
 nullity of a subproduct precisely when its zero lies in the subproduct.
 
 \begin{theorem}\label{thm:main}
@@ -99,7 +99,7 @@ to higher rank strata, so an induction gives the upper bound.
 
 \section{Rank strata and the lower bound}\label{sec:lower}
 
-View $W$ as a chain of maps $V_0\to\cdots\to V_L$, where
+We view $W$ as a chain of maps $V_0\to\cdots\to V_L$, where
 $V_i=\mathbb R^d$. An interval $[a,b]$ has one vector at each vertex
 from $a$ to $b$. The internal arrows carry the vector to the next
 one, and there are no other vectors in the interval. Every chain is
@@ -112,7 +112,7 @@ these intervals full and call $[a,b]$ interior when $0<a\le b<L$.
 We use orthonormal bases at the input and output. Here is why we may
 do so. At the input the intervals split the increasing kernels of
 the prefix products. At the output they split the nested images of
-the suffix products. Choose orthonormal bases of the successive
+the suffix products. We choose orthonormal bases of the successive
 differences of these flags, with matching singular vectors of $M$
 on $(\ker M)^\perp$ and $\operatorname{im}M$. To realize the input
 basis change, an input vector can acquire a multiple of one which
@@ -146,31 +146,31 @@ in $P^{-1}(M)$ there is a factorization containing one copy of each of
 \end{lemma}
 
 \begin{proof}
-First take $J=\{j_1,\ldots,j_k\}$ and integers satisfying
-\eqref{eq:rank-test}. Construct $d$ scalar chains. Use $r$ full
+We first take $J=\{j_1,\ldots,j_k\}$ and integers satisfying
+\eqref{eq:rank-test}. We construct $d$ scalar chains. We use $r$ full
 coordinates for $M$, one coordinate broken at every layer of $J$,
 and $c_j$ coordinates broken only at layer $j$. The product is $M$
 in the endpoint singular bases. Its nullity on $(a,b]$ is exactly
 the left side of the inequality in~\eqref{eq:rank-test}. The closure
 theorem therefore gives nearby exact fits of this type.
 
-Conversely, fix a nearby fit containing~\eqref{eq:clean}, close enough
-that none of its subproduct ranks is smaller than at $W^*$. Remove
-the indicated copies, which together occupy one dimension at each
-vertex. In the remaining chain let $c_j$ count the intervals born
+Conversely, we fix a nearby fit containing~\eqref{eq:clean}, close enough
+that none of its subproduct ranks is smaller than at $W^*$. We remove
+the indicated copies. Together they occupy one dimension at each
+vertex. In the remaining chain we let $c_j$ count the intervals born
 at zero and ending at $j-1$. Their total number is $d-r-1$.
 Each one ending in $[a,b-1]$ is present at vertex $a$ and dies
 before $b$. The removed coordinate contributes one more such death
 if $(a,b]$ contains a break. This gives~\eqref{eq:rank-test}.
 
 Finally at least one list~\eqref{eq:clean} exists at $W^*$.
-Start with an input interval that dies before $L$. At each break the
+Since $r<d$, we can start with an input interval that dies before $L$. At each break the
 number of intervals ending on the left equals the number starting on
 the right, since successive spaces both have dimension $d$. We can
 therefore continue until the output is reached.
 \end{proof}
 
-For a list~\eqref{eq:clean}, add a matrix entry $s$ at each break,
+For a list~\eqref{eq:clean}, we add a matrix entry $s$ at each break,
 from the ending interval to the next one. The product gains just
 one entry, $s^k$, from one input vector to one output vector.
 Writing $R=P(W)-M$, we have
@@ -214,7 +214,7 @@ submersion at $(I,0)$.
 \begin{proof}
 For this tangent-space calculation we may take all interval weights
 equal to one. Rescaling the full intervals at the output does not change
-which matrix blocks are retained. Fix a single copy of $A$ and $B$.
+which matrix blocks are retained. We fix one copy each of $A$ and $B$.
 The available entries of a perturbation lie at the arrows
 \[
  J=\{j:\ a\le j-1\le b,\ c\le j\le e\}.
@@ -264,14 +264,14 @@ If $D$ is the largest number of edges on a path contributing to
 \end{lemma}
 
 \begin{proof}
-Write the intervals along such a path as $I_i=[a_i,b_i]$, $0\le i\le D$,
+We write the intervals along such a path as $I_i=[a_i,b_i]$, $0\le i\le D$,
 and put $j_i=b_{i-1}+1$ for $1\le i\le D$. Then
 \[
  a_0=0,\qquad b_D=L,\qquad a_i\le j_i,\qquad
  j_1<\cdots<j_D .
 \]
-Let $J=\{j_1,\ldots,j_D\}$. For $c_j$ count all nonfull input intervals
-ending at $j-1$, except the particular copy $I_0$. Thus $\sum c_j=d-r-1$.
+Let $J=\{j_1,\ldots,j_D\}$. For each $j$, we let $c_j$ count the nonfull input intervals
+ending at $j-1$, with the copy $I_0$ omitted. Then $\sum c_j=d-r-1$.
 On any segment $(a,b]$, these counted intervals give
 $\sum_{a<j\le b}c_j$ distinct vectors present at $a$ and dead before $b$.
 
@@ -285,8 +285,8 @@ interval, so it too is distinct from the counted input intervals.
 This proves all the inequalities in~\eqref{eq:rank-test}.
 \end{proof}
 
-Assign height zero to the input vertices and height $D$ to the output
-vertices, omitting full intervals. At an interior vertex use the
+We assign height zero to the input vertices and height $D$ to the output
+vertices, omitting full intervals. At an interior vertex we use the
 greatest length of a path from an input vertex to it. An edge from
 $A$ to $B$ then has positive integer weight
 $w_e=\operatorname{height}(B)-\operatorname{height}(A)$. For an edge
@@ -332,7 +332,7 @@ invertible. Block elimination gives
 \]
 The entries $b=(b_{11},b_{12},b_{21})$ are independent local coordinates
 among the group variables. Indeed the differential $-D_LM+MD_0$ ranges
-over all three blocks, since $\Sigma$ is invertible. Complete $b$ to
+over all three blocks, since $\Sigma$ is invertible. We can then complete $b$ to
 coordinates $(b,\psi)$ by the submersion theorem.
 
 Write $I$ for insertion into the three indicated blocks and $J_0$ for
@@ -344,10 +344,10 @@ the endpoint change is
 \end{equation}
 where $E$ has the single block $-b_{21}(\Sigma+b_{11})^{-1}b_{12}$.
 In particular $\|E\|=O(\|b\|^2)$ and $\|DE\|=O(\|b\|)$.
-Put $h=\|b\|+\|T(v)\|$. In a small neighborhood,
+We put $h=\|b\|+\|T(v)\|$. In a small neighborhood,
 $\|Y\|\asymp h$ and $\|\mathcal A Y\|\asymp h$.
 
-Take $\|Z-\mathcal A Y\|\le\eta\|\mathcal A Y\|$. On a neighborhood
+Suppose that $\|Z-\mathcal A Y\|\le\eta\|\mathcal A Y\|$. On a neighborhood
 of radius $\delta$ about the identity and zero, smoothness gives
 $\mathcal A^*\mathcal A=I+O(\delta)$ in operator norm. It follows that
 $\mathcal A^*Z=Y+O((\delta+\eta)h)$. By~\eqref{eq:residual} the
@@ -364,14 +364,14 @@ $E'=J_0^*\mathcal A^*Z-T(v)$, using the independence of $\mathcal A$ from $v$.
 
 If $\|b\|\ge\|T(v)\|$, the first line gives a bound below by a constant
 times $h$, which suffices since $\alpha\ge1$. Otherwise $h\le2\|T(v)\|$.
-Choose $\delta$ and $\eta$ small enough to apply~\eqref{eq:robust}
+We then choose $\delta$ and $\eta$ small enough to apply~\eqref{eq:robust}
 for $T$ in the second line. This gives the power $h^\alpha$.
 Lemma~\ref{lem:slice} supplies a nearby representative of every nearby
 tuple. Since $D\Phi$ is locally bounded, a lower bound for the pullback
 adjoint gives one for the original adjoint.
 
-For the converse, keep $G=I$ and evaluate at $N+v$ for $v$ near $v_0$.
-Lift a covector $Z$ for $T$ to $J_0Z$. Then $\|J_0Z-J_0T\|=\|Z-T\|$.
+For the converse, we keep $G=I$ and evaluate at $N+v$ for $v$ near $v_0$.
+We lift a covector $Z$ for $T$ to $J_0Z$. Then $\|J_0Z-J_0T\|=\|Z-T\|$.
 The slice component of the pullback adjoint is exactly $DT(v)^*Z$.
 In the group directions the product variation is
 \[
@@ -396,7 +396,7 @@ We use descending induction on the sum of all the consecutive-product
 ranks at an exact fit. This is a bounded integer. All points with a
 strictly larger sum are therefore available in the induction step.
 
-Choose a small sphere $\|v\|=\rho$ in the slice of Lemma~\ref{lem:slice}.
+We choose a small sphere $\|v\|=\rho$ in the slice of Lemma~\ref{lem:slice}.
 We claim that every zero of $T$ on this sphere has a strictly larger
 rank sum than $N$. First, nonzero minors at $N$ persist on a neighborhood,
 so no rank can decrease. Second, equal rank lists give isomorphic chains
@@ -468,7 +468,7 @@ adjacent intervals. This gives a list~\eqref{eq:clean} with at least
 two breaks. These two bounds settle $e=0,1$ and exclude $1/2$ for $e>0$.
 
 Any break must occur at a singular layer. Suppose that one factor has
-rank $r$. Take all singular layers as $J$ and put the $d-r-1$ additional
+rank $r$. We take all singular layers as $J$ and put the $d-r-1$ additional
 breaks at the factor of rank $r$. A subproduct containing that factor has
 rank at most $r$ and at least the rank $r$ of the whole product. A
 subproduct containing another break has nullity at least one. This
@@ -514,7 +514,7 @@ the remaining integer units among the three coordinates. This proves
 \eqref{eq:triple}. Corollary~\ref{cor:small} gives the other two cases.
 \end{proof}
 
-A lower bound may require a second parameter. Append a scalar identity
+A lower bound may require a second parameter. We append a scalar identity
 block to each of the following two-by-two factors
 \[
  A=\begin{pmatrix}s&1\\-st&0\end{pmatrix},\qquad
@@ -543,12 +543,14 @@ subspace. Thus the lower and upper bounds agree, including at the
 endpoint exponent itself. Varying the number of singular factors for
 a corank-one target realizes every value $1-1/(2k)$ with $1\le k\le L$.
 
-The accompanying Lean development verifies the matrix derivative, the
-lower-bound paths, the overlap count, and the weighted adjoint estimate
-on the punctured ball. It also checks the three-factor rank test and the
-sharp square-root result with invertible surrounding products. The
-interval coordinates, their closure and the transfer of the gradient
-estimate still require formal proofs. The verified statements are listed with the
+The accompanying Lean development computes $K$ from the integer nullities
+and proves the correctness of this computation. It verifies the matrix
+derivative, the lower-bound examples, the overlap count and the sharp
+square-root result with invertible surrounding products. On a weighted
+transverse space it proves the reduction of the upper bound to the zeros
+on a sphere. The interval coordinates, the rank-stratum closure theorem
+and the transfer to the full matrix space still require formal proofs.
+The verified statements are listed with the
 \href{https://github.com/lowrank/factorization-gradient-exponents}{formalization}.
 
 \bibliographystyle{siam}
