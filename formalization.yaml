@@ -1,0 +1,69 @@
+version: v0.4
+project:
+  name: Local gradient exponents for deep matrix factorization
+  description: >-
+    For a prescribed exact factorization of a nonzero singular real square matrix, how small can
+    the gradient of the squared Frobenius loss be near that factorization? The manuscript
+    classifies all three-factor solutions by six ranks. It identifies the two smallest exponents
+    at arbitrary depth when the nullity excess is zero or one, and gives the exact exponent
+    for corank-one targets. This formal development checks concrete path obstructions, gradient
+    calculations, rank identities and sharp auxiliary upper bounds. The paper states the
+    remaining conjecture for the intermediate rank configurations at greater depth.
+  authors: [Yimin Zhong]
+  responsible_maintainers: [Yimin Zhong]
+  license: Apache-2.0
+sources:
+  - title: Local gradient exponents for deep matrix factorization
+    type: paper
+    relationship: formalizes
+    id: https://github.com/lowrank/factorization-gradient-exponents/blob/main/paper/paper.pdf
+    location: Sections 1 through 5, as specified individually below.
+classification:
+  arxiv: [math.OC, cs.LG]
+  msc2020: [26D10, 15A23, 90C26]
+automation:
+  methods:
+    - method: agent
+      models: [GPT-6]
+      framework: OpenAI Codex
+      tool_setup: Lean 4.35.0 and mathlib v4.35.0.
+review:
+  status: agent-reviewed
+  notes: The comparator checks the listed theorems independently of the canonical statement file.
+status:
+  scope: >-
+    Partial manuscript formalization. The solution proves each listed theorem from mathlib.
+    The general change of interval bases, submersion transfer and arbitrary-rank classification
+    are available in the manuscript. They are outstanding steps in the Lean proof.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: [propext, Classical.choice, Quot.sound]
+alignment:
+  - declaration: FactorizationExponents.gradient_coordinate
+    source: The coordinate derivative of the squared Frobenius loss for arbitrary matrices and any position in the product.
+  - declaration: FactorizationExponents.path_product
+    source: The ordered product of the full interval and the broken interval at any depth.
+  - declaration: FactorizationExponents.path_loss
+    source: The exact squared residual on this matrix family.
+  - declaration: FactorizationExponents.path_gradient
+    source: The squared full gradient on the path, including factors that are not joins.
+  - declaration: FactorizationExponents.ambient_path_lower
+    source: For every depth and every nonempty set of joins, a smaller exponent fails in the full matrix neighborhood at the two-dimensional path representative.
+  - declaration: FactorizationExponents.path_partial_derivative
+    source: The coordinate derivative of the squared scalar monomial in independent variables.
+  - declaration: FactorizationExponents.path_scalar_upper
+    source: The matching global gradient bound for the scalar product in independent coordinates.
+  - declaration: FactorizationExponents.nullity_accounting
+    source: The arbitrary-depth telescoping identity for factor nullities and the nonnegative prefix rank defects.
+  - declaration: FactorizationExponents.frobenius_rank_inequality
+    source: The three-factor Frobenius rank inequality, proved by restricting a linear map to nested subspaces.
+  - declaration: FactorizationExponents.triple_nullity_accounting
+    source: The total nullity excess equals the sum of the three interior multiplicities computed from six actual matrix ranks.
+  - declaration: FactorizationExponents.cubic_transfer_iff
+    source: The cubic rank test is equivalent to the feasibility of the two interval moves with a shared multiplicity budget.
+  - declaration: FactorizationExponents.graph_robust_bound
+    source: The short-vertex estimate on any finite bipartite graph of scalar coordinates with arbitrary perturbations.
+  - declaration: FactorizationExponents.graph_three_quarters
+    source: The quantitative Euclidean three-quarters inequality for the adjoint of the graph of outer products with relative Frobenius perturbations of at most one quarter.
+  - declaration: FactorizationExponents.single_factor_upper
+    source: The full one-factor matrix loss admits the square-root gradient inequality with constant two.

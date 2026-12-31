@@ -1,0 +1,84 @@
+name: Verify the manuscript and the Lean proofs
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check the Palomar submission contract
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-yaml bubblewrap
+          tools_dir="$RUNNER_TEMP/palomar-tools"
+          git init -q "$tools_dir"
+          git -C "$tools_dir" fetch -q --depth 1 https://github.com/PalomarRegistry/PalomarSubmission.git e6254aed82dfc3bace3b4a7109c2c29a1cca56e8
+          git -C "$tools_dir" checkout -q --detach FETCH_HEAD
+          PYTHONPATH="$tools_dir" /usr/bin/python3 - <<'PY'
+          from pathlib import Path
+          from scripts.source_requirements import inspect_lean_sources
+          from scripts.submission_contract import load_formalization_metadata
+          from scripts.verify_submission import load_comparator_config
+          info = load_formalization_metadata(Path("formalization.yaml"))
+          config = load_comparator_config(Path("comparator.json"))
+          scope = [item["declaration"] for item in info["alignment"]]
+          if scope != config["theorem_names"]:
+              raise SystemExit("The metadata and comparator have different theorem lists")
+          summary, errors = inspect_lean_sources(Path.cwd())
+          if errors:
+              raise SystemExit("\n".join(map(str, errors)))
+          print(f"Validated {len(scope)} targets in {summary['files_checked']} Lean source files")
+          PY
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c
+        with:
+          auto-config: false
+          build: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Fetch the pinned mathlib dependencies
+        run: |
+          python3 - <<'PY'
+          import re, subprocess
+          from pathlib import Path
+          imports = sorted(set(re.findall(r"^(?:public )?import (Mathlib[.][\w.]+)$",
+                                           Path("Solution.lean").read_text(), re.MULTILINE)))
+          subprocess.run(["lake", "exe", "cache", "get", *imports], check=True)
+          PY
+      - name: Compile the specification with only its dependencies, then build and audit the solution
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, tempfile
+          from pathlib import Path
+          root = Path.cwd()
+          entries = subprocess.check_output(["lake", "env", "printenv", "LEAN_PATH"], text=True).strip().split(os.pathsep)
+          local = (root / ".lake/build/lib/lean").resolve()
+          env = dict(os.environ, LEAN_PATH=os.pathsep.join(str(Path(p).resolve()) for p in entries if p and Path(p).resolve() != local))
+          with tempfile.TemporaryDirectory() as d:
+              subprocess.run(["lean", "-o", str(Path(d) / "Challenge.olean"), str(root / "Challenge.lean")], cwd=root, env=env, check=True)
+          PY
+          lake build
+          lake env lean -DwarningAsError=true scripts/Audit.lean
+      - name: Run the sandboxed Palomar Comparator with both external kernels
+        run: |
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          ./scripts/verify-comparator.sh
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Compile the manuscript and resolve all references
+        working-directory: paper
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq latexmk texlive-latex-extra texlive-science texlive-fonts-recommended
+          latexmk -pdf -halt-on-error -interaction=nonstopmode -outdir=build paper.tex
+          if grep -E 'Overfull \\[hv]box|Reference .* undefined|Citation .* undefined|There were undefined references' build/paper.log; then exit 1; fi

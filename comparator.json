@@ -1,0 +1,25 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "FactorizationExponents.gradient_coordinate",
+    "FactorizationExponents.path_product",
+    "FactorizationExponents.path_loss",
+    "FactorizationExponents.path_gradient",
+    "FactorizationExponents.ambient_path_lower",
+    "FactorizationExponents.path_partial_derivative",
+    "FactorizationExponents.path_scalar_upper",
+    "FactorizationExponents.nullity_accounting",
+    "FactorizationExponents.frobenius_rank_inequality",
+    "FactorizationExponents.triple_nullity_accounting",
+    "FactorizationExponents.cubic_transfer_iff",
+    "FactorizationExponents.graph_robust_bound",
+    "FactorizationExponents.graph_three_quarters",
+    "FactorizationExponents.single_factor_upper"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
