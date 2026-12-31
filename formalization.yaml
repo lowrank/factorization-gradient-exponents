@@ -4,11 +4,12 @@ project:
   description: >-
     For a prescribed exact factorization of a nonzero singular real square matrix, how small can
     the gradient of the squared Frobenius loss be near that factorization? The manuscript
-    classifies all three-factor solutions by six ranks. It identifies the two smallest exponents
-    at arbitrary depth when the nullity excess is zero or one, and gives the exact exponent
-    for corank-one targets. This formal development checks concrete path obstructions, gradient
-    calculations, rank identities and sharp auxiliary upper bounds. The paper states the
-    remaining conjecture for the intermediate rank configurations at greater depth.
+    gives a pointwise formula at every depth by a finite test on all consecutive-product ranks.
+    Its proof combines rank-stratum closure, weighted homogeneity on a transverse subspace,
+    and induction. The three-factor formula specializes to a test on six ranks. This formal
+    development checks ambient matrix gradient obstructions, exact cubic witnesses, nullity
+    identities, quantitative upper estimates and the sharp arbitrary-depth square-root case
+    with invertible surrounding products.
   authors: [Yimin Zhong]
   responsible_maintainers: [Yimin Zhong]
   license: Apache-2.0
@@ -67,3 +68,15 @@ alignment:
     source: The quantitative Euclidean three-quarters inequality for the adjoint of the graph of outer products with relative Frobenius perturbations of at most one quarter.
   - declaration: FactorizationExponents.single_factor_upper
     source: The full one-factor matrix loss admits the square-root gradient inequality with constant two.
+  - declaration: FactorizationExponents.invertible_neighbors_upper
+    source: The square-root inequality in the full matrix space when the products preceding and following a specified factor are invertible.
+  - declaration: FactorizationExponents.half_necessary
+    source: At every exact factorization of a nonzero target, no exponent below one half is admissible.
+  - declaration: FactorizationExponents.invertible_neighbors_sharp
+    source: End-to-end sharpness of one half at any depth when all factors except possibly one are invertible.
+  - declaration: FactorizationExponents.cubic_witness_loss
+    source: The exact loss of the three-by-three two-parameter family.
+  - declaration: FactorizationExponents.cubic_witness_gradient
+    source: The full gradient energy of the same family, including its dependence on the nonzero second parameter.
+  - declaration: FactorizationExponents.cubic_witness_lower
+    source: At the limiting three-factor example with a missing interior singleton, every admissible exponent is at least five sixths.

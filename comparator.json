@@ -15,7 +15,13 @@
     "FactorizationExponents.cubic_transfer_iff",
     "FactorizationExponents.graph_robust_bound",
     "FactorizationExponents.graph_three_quarters",
-    "FactorizationExponents.single_factor_upper"
+    "FactorizationExponents.single_factor_upper",
+    "FactorizationExponents.invertible_neighbors_upper",
+    "FactorizationExponents.half_necessary",
+    "FactorizationExponents.invertible_neighbors_sharp",
+    "FactorizationExponents.cubic_witness_loss",
+    "FactorizationExponents.cubic_witness_gradient",
+    "FactorizationExponents.cubic_witness_lower"
   ],
   "permitted_axioms": [
     "propext",

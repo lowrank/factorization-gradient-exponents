@@ -8,314 +8,196 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-We study the gradient inequality for the squared error of a matrix product
-near a prescribed exact factorization. For three square factors, six ranks
-determine the optimal exponent. Its possible values are $1/2$, $3/4$ and
-$5/6$. At every depth the exponent is $1/2$ precisely when the nullities
-of the factors sum to the nullity of the product. An excess of one gives
-exponent $3/4$. For a target of
-corank one we also determine the exponent at every factorization.
+We determine the optimal gradient exponent near a prescribed product
+factorization of a nonzero singular square matrix. The exponent is
+$1-1/(2K)$, where a finite test on the ranks of the consecutive products
+determines $K$. The lower bound comes from a path through a nearby exact
+factorization. For the upper bound we use a weighted scaling and induction
+on the rank strata. At depth three the test gives explicit criteria for
+the three possible exponents.
 \end{abstract}
 
 \begin{keywords}
-Deep matrix factorization, gradient inequality, local convergence, matrix rank
+Deep matrix factorization, gradient inequality, matrix rank, rank stratification
 \end{keywords}
 
 \section{Introduction}
 
-Let $M$ be a real $d\times d$ matrix of rank $0<r<d$.
-For $L\ge1$ we consider the loss
+Let $M$ be a real $d\times d$ matrix of rank $0<r<d$. For a tuple
+$W=(W_1,\ldots,W_L)$ of square matrices of size $d$ we set
 \begin{equation}\label{eq:loss}
- P(W)=W_L\cdots W_1,\qquad
- H(W)=\|P(W)-M\|_F^2,\qquad W_j\in\mathbb R^{d\times d}.
+ P(W)=W_L\cdots W_1,\qquad H(W)=\|P(W)-M\|_F^2 .
 \end{equation}
-We fix a tuple $W^*$ such that $P(W^*)=M$. How does the choice of
-factorization affect the rate at which the gradient can vanish?
-Let $\theta(W^*)$ be the infimum of the exponents $\theta\in[0,1)$
-for which some $c,\varepsilon>0$ give
-\begin{equation}\label{eq:ge68-local}
- \|\nabla H(W)\|\ge c H(W)^\theta
+We fix a factorization $W^*$ with $P(W^*)=M$. Which exponent gives the
+strongest local gradient inequality at these particular factors?
+We call $\theta\in[0,1)$ admissible if there are $c,\varepsilon>0$ such
+that
+\begin{equation}\label{eq:grad}
+ \|\nabla H(W)\|\ge cH(W)^\theta
  \qquad\text{if }\|W-W^*\|<\varepsilon,\quad H(W)>0 .
 \end{equation}
-Here each matrix has the Frobenius norm and
-$\|W\|^2=\sum_{j=1}^L\|W_j\|_F^2$. A smaller exponent gives a stronger
-estimate at small loss. For example, gradient flow satisfies
-$\dot H=-\|\nabla H\|^2$. Thus an exponent of $1/2$ gives exponential
-decay on trajectories that stay in the neighborhood in~\eqref{eq:ge68-local}.
-An exponent greater than $1/2$ gives $H(t)=O(t^{-1/(2\theta-1)})$ there.
+Each matrix has the Frobenius norm, and $\|W\|^2=\sum_{j=1}^L\|W_j\|_F^2$.
+Along gradient flow $\dot H=-\|\nabla H\|^2$. Thus $\theta=1/2$ gives
+exponential decay for a trajectory that stays in the neighborhood
+in~\eqref{eq:grad}. When $\theta>1/2$, the corresponding upper bound
+on the loss is $O(t^{-1/(2\theta-1)})$.
 
-The worst-case exponent is known at every depth. Elhishi, Roux and
-d'Aspremont proved a uniform small-loss estimate with exponent
-$1-1/(2L)$ when the outer factors are bounded. They also constructed
-factorizations attaining this value~\cite{elhishi2026factor}. The
-neighborhood of any fixed exact fit meets their boundedness hypothesis.
-For two factors, the pointwise exponent is also known. If $BA=M$, it is
-$1/2$ when $d-\operatorname{rank}A-\operatorname{rank}B+r=0$, and $3/4$
-otherwise~\cite{josz2026composition}. Our first result gives the
-pointwise exponent for three factors.
+The worst-case exponent is known at every depth. A uniform small-loss
+inequality with exponent $1-1/(2L)$ holds when the two outer factors are
+bounded, and some exact fits attain it~\cite{elhishi2026factor}. At two
+factors an exact pointwise criterion is available. For $BA=M$ the
+exponent is $1/2$ when $d-\operatorname{rank}A-\operatorname{rank}B+r=0$
+and $3/4$ otherwise~\cite{josz2026composition}. The geometry of the
+whole fiber $P^{-1}(M)$ has also been studied. The ranks of consecutive
+products determine its strata and their closure relations
+\cite{shewchuk2024equivalent}. The dimensions and top components of
+these fibers admit a description in terms of quiver representations
+\cite{pepin2024fibers}. We use the rank strata to obtain a pointwise
+exponent at arbitrary depth.
 
-Write $r_i=\operatorname{rank}W_i^*$,
-$r_{21}=\operatorname{rank}(W_2^*W_1^*)$ and
-$r_{32}=\operatorname{rank}(W_3^*W_2^*)$. Define
-\begin{equation}\label{eq:ge68-defects}
-\begin{aligned}
- m_{11}&=d-r_1-r_2+r_{21},&
- m_{22}&=d-r_2-r_3+r_{32},\\
- m_{12}&=r_2+r-r_{21}-r_{32},&
- m_{01}&=r_1-r_{21},\qquad m_{23}=r_3-r_{32}.
-\end{aligned}
-\end{equation}
-The first two numbers measure the slack in the two Sylvester rank
-inequalities. The third measures the slack in the Frobenius rank
-inequality for the whole product.
-
-\begin{theorem}[The three-factor exponent]\label{thm:ge68-classification}
-The optimal exponent in~\eqref{eq:ge68-local} is attained. It is
-$1/2$ exactly when $m_{11}=m_{12}=m_{22}=0$. The following three
-conditions together characterize the value $5/6$.
-\begin{equation}\label{eq:ge68-cubic}
-\begin{gathered}
- m_{11}>0\quad\text{or}\quad (m_{01}>0\ \text{and}\ m_{12}>0),\\
- m_{22}>0\quad\text{or}\quad (m_{23}>0\ \text{and}\ m_{12}>0),\\
- m_{12}\ge \mathbf 1_{\{m_{11}=0\}}+\mathbf 1_{\{m_{22}=0\}} .
-\end{gathered}
-\end{equation}
-In all other cases the exponent is $3/4$.
-\end{theorem}
-
-Thus both adjacent products having positive Sylvester slack suffices
-for $5/6$. At the other endpoint, all three factors can be singular.
-For instance, take $W_i^*=I_4-e_i e_i^\top$ for $i=1,2,3$, where
-$e_i$ are the coordinate vectors. The rank list
-$(r_1,r_2,r_3,r_{21},r_{32},r)=(3,3,3,2,2,1)$ gives $1/2$.
-The differential of the product spans precisely the matrices whose
-entries $(2,1),(3,1),(3,2)$ vanish, so its rank is only $13$.
-
-At any depth there is a simple test for the square-root inequality.
-Write $\operatorname{null} A=d-\operatorname{rank}A$ for a square matrix.
-
-\begin{theorem}\label{thm:half}
-At an exact fit of~\eqref{eq:loss}, the exponent is $1/2$ if and only if
-\begin{equation}\label{eq:null-add}
- \sum_{j=1}^L \operatorname{null} W_j^*=\operatorname{null}M.
-\end{equation}
-Under~\eqref{eq:null-add}, inequality~\eqref{eq:ge68-local} holds
-with $\theta=1/2$. If the sum exceeds $\operatorname{null}M$ by one,
-the optimal exponent is $3/4$ and is attained. Any larger excess gives
-$\theta(W^*)\ge3/4$.
-\end{theorem}
-
-\begin{theorem}\label{thm:corank}
-Let $m$ be the number of singular factors at $W^*$. If each of these
-factors has rank $r$, then
-\begin{equation}\label{eq:corank}
-                 \theta(W^*)=1-\frac1{2m}.
-\end{equation}
-The inequality holds at this exponent. In particular, when $r=d-1$,
-formula~\eqref{eq:corank} covers every factorization at every depth.
-\end{theorem}
-
-Our proof uses the interval description of a chain of linear maps.
-Ranks of consecutive products determine these intervals and the
-corresponding strata of the fiber $P^{-1}(M)$~\cite{shewchuk2024equivalent}.
-Related work identifies the dimensions and top components of these
-fibers~\cite{pepin2024fibers}. An interval records how far one basis
-vector travels through the product. We obtain lower bounds by joining
-intervals with small matrix entries. A join can also become available
-after a small change that preserves the product. This accounts for the
-last condition in~\eqref{eq:ge68-cubic}.
-
-For the upper bounds at depth three, we use local coordinates transverse
-to changes of basis at the vertices. Once the regular residual entries are
-removed, we only need estimates for a matrix product and for three
-outer products sharing vectors. The same reduction applies at every depth if there is at most
-one interior interval. In its absence the residual has only regular
-coordinates, giving the square-root inequality. This agrees with the
-general relation between that inequality and the Morse--Bott property
-for smooth losses~\cite{rebjock2023fast}.
-
-Section~\ref{sec:intervals} sets up the coordinates. Sections~\ref{sec:lower}
-and~\ref{sec:upper} prove Theorem~\ref{thm:ge68-classification}.
-Section~\ref{sec:depth} treats arbitrary depth and states the remaining
-pointwise conjecture.
-
-\section{Interval coordinates}\label{sec:intervals}
-
-Let $V_0,\ldots,V_3$ be the four copies of $\mathbb R^d$ in the
-factorization. An interval $[i,j]$ consists of one basis vector in
-each of $V_i,\ldots,V_j$. Each arrow within the interval takes one
-such vector to the next. The outgoing arrow at its right endpoint
-kills it. We abbreviate $[i,j]$ to $ij$ in block subscripts.
-
-\begin{lemma}\label{lem:ge68-normal}
-There are bases in which $W^*$ is a direct sum of intervals with
-multiplicities $m_{ij}$. The input and output bases can be taken
-orthonormal if the last arrow on the $03$ intervals is the diagonal
-matrix $\Sigma$ of the positive singular values of $M$. Besides
-\eqref{eq:ge68-defects}, the multiplicities satisfy
+For $0\le a<b\le L$ write
 \[
- m_{03}=r,\quad m_{02}=r_{21}-r,\quad m_{13}=r_{32}-r,\quad
- m_{00}=d-r_1,\quad m_{33}=d-r_3 .
+ n_{ab}=d-\operatorname{rank}(W_b^*\cdots W_{a+1}^*),\qquad n_{0L}=d-r .
 \]
+Given a nonempty $J\subseteq\{1,\ldots,L\}$, say that $J$ is feasible
+if there exist nonnegative integers $c_1,\ldots,c_L$ such that
+\begin{equation}\label{eq:rank-test}
+ \sum_{j=1}^L c_j=d-r-1,\qquad
+ \sum_{j=a+1}^b c_j+\mathbf 1_{\{J\cap(a,b]\ne\varnothing\}}\le n_{ab}
+                 \quad(0\le a<b\le L).
+\end{equation}
+Set $K=\max\{|J|:J\text{ is feasible}\}$. We prove below that $K\ge1$.
+The test has a direct interpretation. On one coordinate place zero
+arrows at the layers in $J$. On $c_j$ other coordinates place a single
+zero at layer $j$. Each of these coordinates contributes one to the
+nullity of a subproduct precisely when its zero lies in the subproduct.
+
+\begin{theorem}\label{thm:main}
+The smallest admissible exponent in~\eqref{eq:grad} is
+\begin{equation}\label{eq:main}
+                       \theta(W^*)=1-\frac1{2K}.
+\end{equation}
+In particular, the inequality holds at the stated exponent.
+\end{theorem}
+
+For a target of corank one there are no integers $c_j$ to distribute.
+Then $K$ is simply the number of singular factors. In general both
+the individual ranks and the ranks of their products matter. At three
+factors, for example, all three factors can be singular and the local
+exponent can still be $1/2$. We give the explicit three-factor test
+in Section~\ref{sec:special}.
+
+Two observations enter the proof. For the lower bound we use a nearby
+exact fit whose intervals join at the layers in $J$. Perturbing each
+join by $s$ produces loss $s^{2K}$ and gradient of order $s^{2K-1}$.
+For the upper bound we choose coordinates transverse to the changes of
+basis. In these coordinates the residual entries are sums over paths.
+The paths can pass through overlapping intervals. The longest such
+path has at most $K$ edges by~\eqref{eq:rank-test}. This gives a
+weighted scaling for the residual. Its zeros on a small sphere belong
+to higher rank strata, so an induction gives the upper bound.
+
+\section{Rank strata and the lower bound}\label{sec:lower}
+
+View $W$ as a chain of maps $V_0\to\cdots\to V_L$, where
+$V_i=\mathbb R^d$. An interval $[a,b]$ has one vector at each vertex
+from $a$ to $b$. The internal arrows carry the vector to the next
+one, and there are no other vectors in the interval. Every chain is
+isomorphic by changes of bases at the vertices to a direct sum of such
+intervals~\cite{shewchuk2024equivalent}. The rank of $V_a\to V_b$
+counts the intervals containing $[a,b]$. Taking differences gives
+their multiplicities. Exactly $r$ copies of $[0,L]$ occur. We call
+these intervals full and call $[a,b]$ interior when $0<a\le b<L$.
+
+We use orthonormal bases at the input and output. Here is why we may
+do so. At the input the intervals split the increasing kernels of
+the prefix products. At the output they split the nested images of
+the suffix products. Choose orthonormal bases of the successive
+differences of these flags, with matching singular vectors of $M$
+on $(\ker M)^\perp$ and $\operatorname{im}M$. To realize the input
+basis change, an input vector can acquire a multiple of one which
+dies earlier, along their whole common interval. This commutes with
+the arrows. At the output a vector can likewise acquire a multiple
+of one born earlier, starting at its own birth. Together with changes
+inside each multiplicity space, these operations realize the triangular
+basis changes of the two flags. The only block shared by both endpoints
+consists of full intervals. We place the positive singular values
+$\Sigma$ of $M$ on their final arrows. The remaining interval weights
+are one. In these bases $M=\operatorname{diag}(\Sigma,0)$.
+The hidden basis changes are invertible linear changes in factor
+space. The chain rule compares gradient norms before and after the
+change by fixed positive constants.
+
+We use the closure theorem for real matrix factorizations
+\cite[Theorem~34]{shewchuk2024equivalent}. In the fiber of a fixed matrix,
+one rank stratum lies in the closure of another precisely when all its
+consecutive-product ranks are at most the corresponding ranks of the
+other. Thus any prescribed point of the first stratum is approached
+by points of the second. The direction of this inclusion matters because
+the rank of a subproduct can increase near a fixed tuple.
+
+\begin{lemma}\label{lem:clean}
+The integer $K$ is the largest $k$ such that arbitrarily close to $W^*$
+in $P^{-1}(M)$ there is a factorization containing one copy of each of
+\begin{equation}\label{eq:clean}
+ [0,j_1-1],\ [j_1,j_2-1],\ \ldots,\ [j_k,L],
+ \qquad 1\le j_1<\cdots<j_k\le L .
+\end{equation}
 \end{lemma}
 
 \begin{proof}
-At the input, split the nested kernels of $W_1^*$,
-$W_2^*W_1^*$ and $M$ by successive orthogonal complements. Choose
-orthonormal bases of the resulting spaces $00,01,02$. For $03$
-use the right singular vectors of $M$. At the output, split the
-nested images of $M$, $W_3^*W_2^*$ and $W_3^*$ in the same way,
-starting with the matching left singular vectors. This gives the
-spaces $03,13,23,33$ at the output.
+First take $J=\{j_1,\ldots,j_k\}$ and integers satisfying
+\eqref{eq:rank-test}. Construct $d$ scalar chains. Use $r$ full
+coordinates for $M$, one coordinate broken at every layer of $J$,
+and $c_j$ coordinates broken only at layer $j$. The product is $M$
+in the endpoint singular bases. Its nullity on $(a,b]$ is exactly
+the left side of the inequality in~\eqref{eq:rank-test}. The closure
+theorem therefore gives nearby exact fits of this type.
 
-Transport the input vectors to the right as long as their images
-survive. Lift the output vectors of type $13$ back to $V_1$ by
-$W_3^*W_2^*$ and those of type $23$ to $V_2$ by $W_3^*$. We still
-need the intervals meeting neither endpoint. In
-$\operatorname{im}W_2^*\cap\ker W_3^*$, extend the transported
-$02$ vectors to a basis. The additional vectors and their lifts
-under $W_2^*$ form the $12$ intervals. In $\ker W_2^*$ extend the
-$01$ vectors by $11$ vectors. In $\ker W_3^*$ extend the $02,12$
-vectors by $22$ vectors. These choices give bases. Indeed, in $V_1$
-applying $W_3^*W_2^*$ to a linear relation first eliminates $03,13$,
-applying $W_2^*$ then eliminates $02,12$, and the remaining $01,11$
-are independent in the kernel. The same argument in $V_2$ first
-applies $W_3^*$ and then uses the basis of its kernel. Counting the
-vectors gives the stated ranks and~\eqref{eq:ge68-defects}.
+Conversely, fix a nearby fit containing~\eqref{eq:clean}, close enough
+that none of its subproduct ranks is smaller than at $W^*$. Remove
+the indicated copies, which together occupy one dimension at each
+vertex. In the remaining chain let $c_j$ count the intervals born
+at zero and ending at $j-1$. Their total number is $d-r-1$.
+Each one ending in $[a,b-1]$ is present at vertex $a$ and dies
+before $b$. The removed coordinate contributes one more such death
+if $(a,b]$ contains a break. This gives~\eqref{eq:rank-test}.
+
+Finally at least one list~\eqref{eq:clean} exists at $W^*$.
+Start with an input interval that dies before $L$. At each break the
+number of intervals ending on the left equals the number starting on
+the right, since successive spaces both have dimension $d$. We can
+therefore continue until the output is reached.
 \end{proof}
 
-Denote these normal-form factors by $N_1,N_2,N_3$. Changes of the
-two hidden bases give an invertible linear change of factor
-coordinates. The endpoint changes are orthogonal, so they preserve
-the Frobenius loss. The chain rule therefore compares the two
-gradient norms by fixed positive constants in both directions.
-We can work at $N=(N_1,N_2,N_3)$. Comparing dimensions in
-consecutive spaces also gives
-\begin{equation}\label{eq:ge68-balance}
-\begin{gathered}
- m_{00}=m_{11}+m_{12}+m_{13},\qquad
- m_{33}=m_{02}+m_{12}+m_{22},\\
- m_{01}+m_{11}=m_{22}+m_{23}.
-\end{gathered}
+For a list~\eqref{eq:clean}, add a matrix entry $s$ at each break,
+from the ending interval to the next one. The product gains just
+one entry, $s^k$, from one input vector to one output vector.
+Writing $R=P(W)-M$, we have
+\begin{equation}\label{eq:gradient}
+ \tfrac12\nabla_jH=(W_L\cdots W_{j+1})^\top R
+                              (W_{j-1}\cdots W_1)^\top .
 \end{equation}
-
-The two-factor criterion also has a direct explanation on the
-side where the exponent is $3/4$. If the middle multiplicity of
-$BA=M$ is positive, then $\ker B$ contains a vector $h$ outside
-$\operatorname{im}A$. Choose a linear functional $\ell$ which
-annihilates $\operatorname{im}A$ and has $\ell(h)=1$. Both factors
-have rank less than $d$ in this case. Take unit vectors $x\in\ker A$
-and $y\perp\operatorname{im}B$. Then
-\[
-      (B+s\,y\ell)(A+s\,h x^\top)-M=s^2 yx^\top .
-\]
-The loss is $s^4$ and the two partial gradients are $O(s^3)$,
-because $Ax=0$ and $B^\top y=0$. Thus the $3/4$ bound in
-\cite{josz2026composition} is sharp at this particular factorization.
-
-\section{Lower bounds at three factors}\label{sec:lower}
-
-Write $R=W_3W_2W_1-M$. Differentiating the loss gives
-\begin{equation}\label{eq:ge68-grad}
- \tfrac12\nabla H=
- \bigl((W_3W_2)^\top R,\ W_3^\top R W_1^\top,\ R(W_2W_1)^\top\bigr).
+The prefix from the chosen input and the reverse suffix from the
+chosen output each support one coordinate. Together they use all
+the breaks except $j$ when $j$ is a break. Hence in interval coordinates
+\begin{equation}\label{eq:path-orders}
+ H=s^{2k},\qquad
+ \|\nabla H\|^2=4\bigl(k s^{4k-2}+(L-k)s^{4k}\bigr),\qquad s>0 .
 \end{equation}
-If $H$ is of order $s^{2k}$ along a curve and $\|\nabla H\|$ is at
-most of order $s^{2k-1}$, then~\eqref{eq:ge68-local} forces
-$\theta\ge 1-1/(2k)$ as $s\downarrow0$. Taking
-$W_3=(1+s)N_3$ and keeping the first two factors fixed gives the
-bound $1/2$, since $R=sM$ and $M\ne0$.
+By~\eqref{eq:path-orders}, every admissible exponent at this fit is
+at least $1-1/(2k)$. An estimate near $W^*$ holds on a neighborhood
+of every sufficiently close exact fit. We first choose that fit, then
+let $s$ tend to zero. Lemma~\ref{lem:clean} proves the lower bound
+in~\eqref{eq:main}.
 
-For the other lower bounds, we add arrows of weight $s$ between
-one copy of each of the indicated intervals. The arrows inside
-an interval keep weight one. A path of
-length $k$ here means that $k$ new arrows were added.
-\[
-\begin{array}{c|c|c}
- \text{successive intervals}&H&\|\nabla H\|\\ \hline
- 00,\ 11,\ 22,\ 33 &s^6&2\sqrt3\,s^5\\
- 00,\ 11,\ 23       &s^4&2s^3\sqrt{2+s^2}\\
- 01,\ 22,\ 33       &s^4&2s^3\sqrt{2+s^2}\\
- 00,\ 12,\ 33       &s^4&2s^3\sqrt{2+s^2}
-\end{array}
-\]
-Indeed, the product acquires just one entry, from the chosen input
-to the chosen output. In the first row it is $s^3$ and all three
-partial gradients in~\eqref{eq:ge68-grad} have norm $2s^5$.
-In the remaining rows the three weights along the path are
-$s,s,1$ in some order. Thus the residual entry is $s^2$ and the
-partial gradient norms are $2s^3,2s^3,2s^4$ in the corresponding
-order. Every other entry of each partial gradient vanishes.
+\section{Paths on a transverse subspace}\label{sec:slice}
 
-If $m_{12}>0$, identity~\eqref{eq:ge68-balance} supplies both $00$
-and $33$, so the last row applies. If $m_{11}>0$, there is a $00$
-and at least one of $22,23$. We can use the first or second row.
-The same argument at the other end applies when $m_{22}>0$. Hence
-every nonempty inner interval gives a lower bound of $3/4$, and
-the presence of both $11$ and $22$ gives $5/6$.
-
-An inequality valid near $N$ is valid near every sufficiently close
-exact fit. We can therefore use a cubic path at a nearby
-factorization even when $N$ lacks one of its two inner singletons.
-If $01$ and $12$ are present, add an arrow of weight $t\ne0$ in
-the second factor from $01$ to $12$. The last factor kills its
-image, so the product stays fixed. The rank of $W_2W_1$ increases
-by one, since its new image includes the chosen $12$ direction.
-The image of $W_2$ and the other consecutive ranks stay unchanged.
-Thus the pair $(01,12)$ becomes $(02,11)$.
-
-Likewise, adding an arrow in the third factor from $12$ to $23$
-changes $(12,23)$ into $(13,22)$. Its domain misses
-$\operatorname{im}(N_2N_1)$, and only the rank of $W_3W_2$
-increases. When both moves are needed, they use distinct copies
-of $12$. Their mixed product then vanishes and the fitted matrix
-is still $M$. This explains the last inequality in~\eqref{eq:ge68-cubic}.
-Whenever all three conditions hold, these moves give exact fits
-arbitrarily close to $N$ with both singletons present. The first
-row of the table rules out every $\theta<5/6$ at each such fit
-and hence at $N$.
-
-\begin{example}[A cubic obstruction with $m_{11}=0$]
-Append a scalar identity block to each of the following two-by-two
-matrices, in order from input to output. For $t\ne0$, take
-\[
- A=\begin{pmatrix}s&1\\-st&0\end{pmatrix},\qquad
- B=\begin{pmatrix}t&1\\0&-s/t\end{pmatrix},\qquad
- C=\begin{pmatrix}0&s\\0&0\end{pmatrix}.
-\]
-At $s=0$ every $t$ gives an exact fit of $M=\operatorname{diag}(0,0,1)$.
-Let $W^*$ be the limit of these exact fits as $t\to0$. Its rank list
-is $(2,2,1,1,1,1)$, with $m_{11}=0$ and $m_{22}=1$.
-For fixed $t\ne0$, direct multiplication gives
-\[
- BA=\begin{pmatrix}0&t\\s^2&0\end{pmatrix},\qquad
- CBA=\begin{pmatrix}s^3&0\\0&0\end{pmatrix}.
-\]
-Hence $H=s^6$. For $s>0$, the norms of the three components of
-$\nabla H/2$ in~\eqref{eq:ge68-grad} are
-$s^5/|t|$, $s^5\sqrt{1+t^2}$ and $s^5$. Thus
-\[
-                    \|\nabla H\|=2(|t|+|t|^{-1})s^5 .
-\]
-Given any neighborhood of $W^*$, first choose a nonzero $t$ whose
-exact fit lies inside. Keeping that $t$ fixed, let $s\downarrow0$.
-The ratio $\|\nabla H\|/H^\theta$ tends to zero for every $\theta<5/6$.
-\end{example}
-
-\section{Upper bounds on a transverse subspace}\label{sec:upper}
-
-We give the reduction at arbitrary depth. It will also prove the two
-smallest local exponents in Section~\ref{sec:depth}. Write $N$ for
-the factors in interval coordinates. As in Lemma~\ref{lem:ge68-normal}
-we take orthonormal endpoint bases. The construction for general $L$
-is given at the beginning of Section~\ref{sec:depth}.
-
-\subsection{The entries left after a change of basis}
-
-Let $G=(G_0,\ldots,G_L)$ range over invertible changes of basis at all
-vertices. It acts by $(G\cdot W)_j=G_jW_jG_{j-1}^{-1}$. We first allow both
-endpoints to move. Their effect on the prescribed target will be kept
-explicit in~\eqref{eq:slice-residual}.
+Let $N$ be the interval representative of a fixed tuple. Write
+$\Phi(G,v)=G\cdot(N+v)$ for the change of basis action
+$(G\cdot W)_j=G_jW_jG_{j-1}^{-1}$. The following choice of a
+complement to the orbit tangent gives a polynomial with a positive
+weight on each variable.
 
 \begin{lemma}\label{lem:slice}
 For an ordered pair of intervals $A=[a,b]$, $B=[c,e]$, retain a variable
@@ -354,348 +236,318 @@ entry alone therefore supplements the orbit tangent. This gives
 basis changes. Taking their direct sum proves surjectivity.
 \end{proof}
 
-Assume now that every interval meeting neither endpoint has the same
-type $[u,v]$, of multiplicity $h$. We also allow $h=0$. Let $[0,p]$
-denote an input interval ending before $L$, and let $[q,L]$ denote
-an output interval starting after zero. From~\eqref{eq:ext} a direct
-entry $z_{qp}$ from the former to the latter is available if $q\le p+1$.
-An entry $B_p$ from $[0,p]$ to $[u,v]$ requires $u\le p+1\le v$.
-An entry $A_q$ from $[u,v]$ to $[q,L]$ requires $u<q\le v+1$.
-Blocks outside these index sets are zero.
+There is one vertex for each interval type with positive multiplicity,
+and one directed edge for each retained block in~\eqref{eq:ext}.
+The edge variable is the full matrix between the multiplicity spaces.
+Births and deaths both increase strictly along every edge. An interval
+born at the input has no incoming edge. An interval reaching the output
+has no outgoing edge. Full intervals have neither. Each interior
+interval lies on a path from input to output. We extend it on each side
+by adjacent intervals as in Lemma~\ref{lem:clean}. The same argument
+extends any edge to such a path.
 
-No retained entries enter or leave a full interval. There is no retained
-entry between two copies of $[u,v]$. Thus the product on $N+S$ is the
-direct sum of $\Sigma$ and a block matrix $T$ with entries
-\begin{equation}\label{eq:path-slice}
-            T_{qp}=\mathbf{1}_{\{q\le p+1\}} z_{qp}+A_q B_p .
+On the transverse subspace the product has the form
+\begin{equation}\label{eq:slice-product}
+                P(N+v)=\operatorname{diag}(\Sigma,T(v)).
 \end{equation}
-Indeed a path from $[0,p]$ to $[q,L]$ either goes directly or passes
-once through the interior interval. On the direct blocks we take
-$T_{qp}$ itself as a coordinate. The remaining nonlinear entries are
-\begin{equation}\label{eq:graph-core}
- X=(A_qB_p)_{(q,p)\in\mathcal E},\qquad
- \mathcal E=\{(q,p):u\le p+1\le v,\ u<q\le v+1,\ p+1<q\},
-\end{equation}
-where only nonempty endpoint spaces are included. For $h=0$ we take $X=0$.
+A block of $T$ goes from a nonfull input interval to a nonfull output
+interval. It is the sum over all directed paths between them of the
+ordered products of their edge matrices. Indeed, an entry from
+$[a,b]$ to $[c,e]$ is added at arrow $b+1$. Once a vector enters
+the latter interval it proceeds to vertex $e$ before the next jump.
+Since the deaths increase along a path, these products occur in
+chronological order in the matrix multiplication.
 
-\begin{lemma}\label{lem:ge68-transfer}
-Write $\varphi$ for the variables in~\eqref{eq:graph-core}. Suppose
-$1/2\le\theta<1$ and there are $\eta,c_0>0$ such that, near zero,
-\begin{equation}\label{eq:ge68-model-bound}
- \|DX(\varphi)^*(X+E)\|\ge c_0\|X\|^{2\theta}
-                 \qquad \text{whenever }\|E\|\le\eta\|X\| .
-\end{equation}
-Then~\eqref{eq:ge68-local} holds at $W^*$ with exponent $\theta$.
+\begin{lemma}\label{lem:overlap}
+If $D$ is the largest number of edges on a path contributing to
+\eqref{eq:slice-product}, then $D\le K$.
 \end{lemma}
 
 \begin{proof}
-In coordinates on the group and slice, the moving target is
-$B=G_L^{-1}MG_0$. It has rank $r$ and is near $\operatorname{diag}(\Sigma,0)$.
-Its upper left block is invertible, so block elimination gives
+Write the intervals along such a path as $I_i=[a_i,b_i]$, $0\le i\le D$,
+and put $j_i=b_{i-1}+1$ for $1\le i\le D$. Then
+\[
+ a_0=0,\qquad b_D=L,\qquad a_i\le j_i,\qquad
+ j_1<\cdots<j_D .
+\]
+Let $J=\{j_1,\ldots,j_D\}$. For $c_j$ count all nonfull input intervals
+ending at $j-1$, except the particular copy $I_0$. Thus $\sum c_j=d-r-1$.
+On any segment $(a,b]$, these counted intervals give
+$\sum_{a<j\le b}c_j$ distinct vectors present at $a$ and dead before $b$.
+
+If $(a,b]$ contains a break, let $j_i$ be its first. For $i=1$ the
+excluded copy $I_0$ supplies another such vector. For $i>1$ we have
+\begin{equation}\label{eq:overlap}
+ a_{i-1}\le j_{i-1}\le a\le j_i-1=b_{i-1}<b .
+\end{equation}
+Thus $I_{i-1}$ contains $a$ and dies before $b$. It is an interior
+interval, so it too is distinct from the counted input intervals.
+This proves all the inequalities in~\eqref{eq:rank-test}.
+\end{proof}
+
+Assign height zero to the input vertices and height $D$ to the output
+vertices, omitting full intervals. At an interior vertex use the
+greatest length of a path from an input vertex to it. An edge from
+$A$ to $B$ then has positive integer weight
+$w_e=\operatorname{height}(B)-\operatorname{height}(A)$. For an edge
+entering an output this follows by extending a longest path to its
+tail by that edge. With $(\delta_t v)_e=t^{w_e}v_e$, every path product
+in~\eqref{eq:slice-product} satisfies
+\begin{equation}\label{eq:weighted}
+                   T(\delta_t v)=t^D T(v),\qquad t>0.
+\end{equation}
+Although two paths can have different numbers of edges, the sum of
+their weights is the same.
+
+\section{The upper bound}\label{sec:upper}
+
+It is convenient to allow a small perturbation of the residual in the
+adjoint derivative. For a smooth map $F$ vanishing at $x_0$, consider
+the estimate
+\begin{equation}\label{eq:robust}
+ \|DF(x)^*Z\|\ge c\|F(x)\|^\alpha
+       \quad\text{if }\|Z-F(x)\|\le\eta\|F(x)\|,
+       \qquad x\text{ near }x_0 .
+\end{equation}
+Here $c,\eta>0$ are allowed to depend on the base point.
+We use $1\le\alpha<2$. For $F=P-M$ and $Z=F$, the left side is
+$\|\nabla H\|/2$. The perturbation allows us to change coordinates
+without losing control of the exponent.
+
+\begin{lemma}\label{lem:transfer}
+If $T$ in~\eqref{eq:slice-product} satisfies~\eqref{eq:robust} at zero,
+then $P-M$ satisfies it at $N$ with the same $\alpha$.
+Conversely, let $v_0$ be small with $T(v_0)=0$. If $P-M$ satisfies
+\eqref{eq:robust} at $N+v_0$, then $T$ satisfies it at $v_0$.
+\end{lemma}
+
+\begin{proof}
+In the parametrization $\Phi$ the endpoint changes act on a matrix
+by $\mathcal A Y=G_LYG_0^{-1}$. Put $B=G_L^{-1}MG_0$. Since $B$ has
+rank $r$ and is close to $M$, its upper left $r$-by-$r$ block is
+invertible. Block elimination gives
 \[
  B=\begin{pmatrix}\Sigma+b_{11}&b_{12}\\
-                   b_{21}&b_{21}(\Sigma+b_{11})^{-1}b_{12}\end{pmatrix}.
+              b_{21}&b_{21}(\Sigma+b_{11})^{-1}b_{12}\end{pmatrix}.
 \]
 The entries $b=(b_{11},b_{12},b_{21})$ are independent local coordinates
 among the group variables. Indeed the differential $-D_LM+MD_0$ ranges
 over all three blocks, since $\Sigma$ is invertible. Complete $b$ to
 coordinates $(b,\psi)$ by the submersion theorem.
 
-Collect $-b$ and the direct entries of $T$ into a vector $C$. Before
-undoing the endpoint changes the residual is
-\begin{equation}\label{eq:slice-residual}
- Y=\operatorname{diag}(\Sigma,T)-B=I_C C+I_X X+D(b),
- \qquad H=\langle Y,Q(b,\psi)Y\rangle .
+Write $I$ for insertion into the three indicated blocks and $J_0$ for
+insertion into the complementary lower right block. Both preserve
+Frobenius norms and their images are orthogonal. The residual before
+the endpoint change is
+\begin{equation}\label{eq:residual}
+  Y=-Ib+J_0T(v)+E(b),\qquad (P-M)\circ\Phi=\mathcal A Y ,
 \end{equation}
-Here $I_C,I_X$ insert the indicated entries in disjoint blocks.
-They are isometries for the Frobenius norms. The only nonzero block
-of $D$ is $-b_{21}(\Sigma+b_{11})^{-1}b_{12}$. Thus $D=O(\|C\|^2)$
-and $\partial_C D=O(\|C\|)$. The positive definite operator $Q$ is
-the square of the norm change $Y\mapsto G_LYG_0^{-1}$, in the sense
-that $\langle Y,QY\rangle=\|G_LYG_0^{-1}\|_F^2$. It equals the
-identity at $(I,0)$ and is independent of $\varphi$.
+where $E$ has the single block $-b_{21}(\Sigma+b_{11})^{-1}b_{12}$.
+In particular $\|E\|=O(\|b\|^2)$ and $\|DE\|=O(\|b\|)$.
+Put $h=\|b\|+\|T(v)\|$. In a small neighborhood,
+$\|Y\|\asymp h$ and $\|\mathcal A Y\|\asymp h$.
 
-Choose the neighborhood so that $\|Q-I\|\le\delta$ and $\|C\|+\|X\|\le\delta$.
-All first derivatives of $Q$ are bounded there. Differentiation of
-\eqref{eq:slice-residual} then gives
+Take $\|Z-\mathcal A Y\|\le\eta\|\mathcal A Y\|$. On a neighborhood
+of radius $\delta$ about the identity and zero, smoothness gives
+$\mathcal A^*\mathcal A=I+O(\delta)$ in operator norm. It follows that
+$\mathcal A^*Z=Y+O((\delta+\eta)h)$. By~\eqref{eq:residual} the
+$b$ and $v$ components of the adjoint derivative of the pullback satisfy
 \begin{align}
- \tfrac12\partial_C H
-   &=C+O\bigl(\delta(\|C\|+\|X\|)\bigr),\nonumber\\
- \tfrac12\partial_\varphi H
-   &=DX^*(X+E),\qquad
-     \|E\|\le O(\delta)(\|C\|+\|X\|).
- \label{eq:weighted-deriv}
+ D_b(\mathcal A Y)^* Z &= b+O((\delta+\eta)h),\nonumber\\
+ D_v(\mathcal A Y)^* Z &= DT(v)^*(T(v)+E'),\qquad
+                    \|E'\|\le C(\delta+\eta)h .
+ \label{eq:adjoint}
 \end{align}
-For the first line, differentiating $Y$ gives $(I_C+\partial_C D)^*QY$.
-Differentiating $Q$ contributes $O(\|Y\|^2)$. For the second line
-we use $I_X^*I_C=0$ and take $E=I_X^*QY-X$.
+For the first line, $D_bY=-I+DE$. Differentiating $\mathcal A$ contributes
+$O(\|Z\|\|Y\|)=O(h^2)$. For the second line we take
+$E'=J_0^*\mathcal A^*Z-T(v)$, using the independence of $\mathcal A$ from $v$.
 
-If $\|C\|\ge\|X\|$, the first line bounds the gradient below by a
-constant times $\|C\|$, hence by a constant times $\sqrt H$.
-Otherwise $H\le C_1\|X\|^2$, and taking $\delta$ sufficiently small
-gives $\|E\|\le\eta\|X\|$ in the second line. The hypothesis now
-gives the required power. By Lemma~\ref{lem:slice} every nearby
-tuple has a nearby group and slice representative. The parametrization
-has bounded derivative locally, so its pullback gradient is bounded
-above by a constant times the full gradient. This transfers the
-estimate to the original tuple.
+If $\|b\|\ge\|T(v)\|$, the first line gives a bound below by a constant
+times $h$, which suffices since $\alpha\ge1$. Otherwise $h\le2\|T(v)\|$.
+Choose $\delta$ and $\eta$ small enough to apply~\eqref{eq:robust}
+for $T$ in the second line. This gives the power $h^\alpha$.
+Lemma~\ref{lem:slice} supplies a nearby representative of every nearby
+tuple. Since $D\Phi$ is locally bounded, a lower bound for the pullback
+adjoint gives one for the original adjoint.
+
+For the converse, keep $G=I$ and evaluate at $N+v$ for $v$ near $v_0$.
+Lift a covector $Z$ for $T$ to $J_0Z$. Then $\|J_0Z-J_0T\|=\|Z-T\|$.
+The slice component of the pullback adjoint is exactly $DT(v)^*Z$.
+In the group directions the product variation is
+\[
+        D_L\operatorname{diag}(\Sigma,T)-\operatorname{diag}(\Sigma,T)D_0 .
+\]
+Pairing with $J_0Z$ removes every term involving $\Sigma$. Thus the
+group component has norm at most $C\|T\|\|Z\|$. The derivative of
+$\Phi$ is surjective near $(I,0)$ and has locally bounded right inverses.
+Consequently,
+\[
+ \|DP(N+v)^*J_0Z\|
+       \le C'\bigl(\|DT(v)^*Z\|+\|T(v)\|\|Z\|\bigr).
+\]
+By the hypothesis at $N+v_0$ the left side is at least $c\|T(v)\|^\alpha$
+for the allowed $Z$. The last term is $O(\|T(v)\|^2)$. Since $\alpha<2$
+and $T(v_0)=0$, we can absorb it by shrinking the neighborhood.
 \end{proof}
 
-\subsection{Two inequalities for matrix products}
+\begin{proof}[Proof of the upper bound in Theorem~\ref{thm:main}]
+We prove~\eqref{eq:robust} for $P-M$ with $\alpha=2-1/K$.
+We use descending induction on the sum of all the consecutive-product
+ranks at an exact fit. This is a bounded integer. All points with a
+strictly larger sum are therefore available in the induction step.
 
-\begin{lemma}\label{lem:ge68-bilinear}
-For $X=YB$, condition~\eqref{eq:ge68-model-bound} holds with
-$\theta=3/4$.
-\end{lemma}
+Choose a small sphere $\|v\|=\rho$ in the slice of Lemma~\ref{lem:slice}.
+We claim that every zero of $T$ on this sphere has a strictly larger
+rank sum than $N$. First, nonzero minors at $N$ persist on a neighborhood,
+so no rank can decrease. Second, equal rank lists give isomorphic chains
+by the interval decomposition. The orbit of $N$ under all changes of
+basis is an embedded submanifold near $N$. Indeed it is a locally closed Lie
+group orbit, since equality of a finite list of ranks is a locally closed
+condition. The slice is a linear complement to its tangent, as the
+difference equations in Lemma~\ref{lem:slice} show. By the inverse
+function theorem their only local intersection is $N$. This proves the
+claim after decreasing $\rho$. Equivalently, one can use local bases on
+a rank stratum, obtained by keeping a set of nonzero pivot minors fixed.
+
+At a zero $v_0$ on the sphere, the integer in~\eqref{eq:rank-test}
+at $N+v_0$ is at most $K$. Indeed each right side $n_{ab}$ can only
+decrease. The induction hypothesis at that point therefore gives
+\eqref{eq:robust} with exponent at most $\alpha$. On a neighborhood
+where the residual has norm at most one, the estimate holds with
+$\alpha$ as well. By the converse in Lemma~\ref{lem:transfer} this is
+an estimate for $T$ near $v_0$. If the original rank sum is maximal,
+there are no zeros on the sphere and this step is empty.
+
+At a point on the sphere where $T(v)\ne0$, differentiate~\eqref{eq:weighted}
+in $t$ at $t=1$. For $\|Z-T(v)\|\le\frac12\|T(v)\|$ this gives
+\begin{equation}\label{eq:euler}
+ \big\langle DT(v)^*Z,(w_e v_e)_e\big\rangle
+           =D\langle Z,T(v)\rangle\ge\tfrac D2\|T(v)\|^2.
+\end{equation}
+In a neighborhood where $\|T(v)\|$ is bounded away from zero,
+\eqref{eq:euler} implies~\eqref{eq:robust} with exponent $\alpha$.
+We have now covered the sphere. By compactness we can use common
+positive constants $c,\eta$ everywhere on it.
+
+For $0<\|u\|<\rho$ write $u=\delta_t v$ with $\|v\|=\rho$ and $0<t<1$.
+Such a $t$ exists since all weights are positive. If $Z'$ is within
+relative error $\eta$ of $T(u)$, put $Z=t^{-D}Z'$. Differentiating
+\eqref{eq:weighted} in $v$, and using that the dilation is diagonal
+and self-adjoint, gives
+\begin{equation}\label{eq:scale-adjoint}
+ DT(u)^* Z'=t^{2D}\delta_t^{-1}DT(v)^*Z,\qquad
+ \|DT(u)^*Z'\|\ge c t^{2D-1}\|T(v)\|^\alpha .
+\end{equation}
+Here $w_e\ge1$ supplies the factor $t^{-1}$. By Lemma~\ref{lem:overlap},
+$D\le K$, so $2D-1\le D\alpha$. Since $t<1$, the last expression in
+\eqref{eq:scale-adjoint} is at least $c\|T(u)\|^\alpha$. The estimate
+at $u=0$ is immediate. The forward implication of Lemma~\ref{lem:transfer}
+now proves~\eqref{eq:robust} at $N$. Orthogonal endpoint changes preserve
+the relative error of the covector and hidden changes affect the gradient
+by bounded factors. The estimate therefore holds at the original tuple.
+Taking $Z=P(W)-M$ proves~\eqref{eq:grad} at the exponent in~\eqref{eq:main}.
+\end{proof}
+
+\section{Reading the exponent from the ranks}\label{sec:special}
+
+Let $n_j=n_{j-1,j}$ and $e=\sum_j n_j-(d-r)$. At layer $j$ the nullity
+counts intervals ending at $j-1$. Exactly $d-r$ of the intervals that
+end before the output start at the input. Hence $e$ counts the interior
+intervals with multiplicity.
+
+\begin{corollary}\label{cor:small}
+The exponent is $1/2$ exactly when $e=0$. If $e=1$, it is $3/4$.
+If every singular factor has rank $r$, the exponent is $1-1/(2m)$,
+where $m$ counts the singular factors.
+\end{corollary}
 
 \begin{proof}
-We use the elementary trace estimate
-\[
- |\operatorname{tr}(UVW)|
- \le \sqrt{\operatorname{rank}V}\,
-     \|UV\|^{1/2}\|VW\|^{1/2}\|WU\|^{1/2}.
-\]
-Write $V=\sum_{i=1}^k\sigma_i u_iv_i^\top$. For each singular pair,
-\[
- |v_i^\top WUu_i|
- \le \min\{\|WU\|,\,\|Uu_i\|\|W^\top v_i\|\}.
-\]
-We take the geometric mean of the two bounds and sum with weights
-$\sigma_i$. Cauchy--Schwarz separates the two factors,
-and $\sum_i\sigma_i\|Uu_i\|\le\sqrt{k}\|UV\|$, with the same
-estimate for $VW$.
+Summing the one-layer inequalities in~\eqref{eq:rank-test} gives
+$|J|\le e+1$. If $e>0$, extend an interior interval on both sides by
+adjacent intervals. This gives a list~\eqref{eq:clean} with at least
+two breaks. These two bounds settle $e=0,1$ and exclude $1/2$ for $e>0$.
 
-Put $Z=X+E$ with $\|E\|\le\eta\|X\|$, $\eta<1$. Apply the trace
-estimate to $(U,V,W)=(Z^\top,Y,B)$. If $n$ is the inner dimension,
-\[
- (1-\eta)\|X\|^2\le\langle Z,X\rangle
- \le\sqrt n\,\|Y^\top Z\|^{1/2}\|ZB^\top\|^{1/2}\|X\|^{1/2}.
-\]
-The first two norms on the right are those of the two components
-of $DX^*Z$. Dividing by $\|X\|^{1/2}$ when $X\ne0$ gives the claim.
+Any break must occur at a singular layer. If all such layers have rank
+$r$, take them all as $J$ and put all $d-r-1$ additional breaks at one
+of them. An interval containing that layer has product rank exactly $r$.
+An interval containing another break has nullity at least one. This
+verifies~\eqref{eq:rank-test} and gives $K=m$. If $r=d-1$, every
+singular factor necessarily has rank $r$.
 \end{proof}
 
-\begin{lemma}\label{lem:graph}
-Let $\mathcal E$ be any finite bipartite graph. Give each vertex a
-vector, and put $X_{qp}=a_qb_p^\top$ at every edge. Then
-\eqref{eq:ge68-model-bound} holds with $\theta=3/4$.
-\end{lemma}
+One can see the effect of the excess already at depth four. In
+dimension four take the four coordinate projections killing
+coordinates $1,2,2,3$ in order. Their product has nullity three.
+All four factors are singular, yet $e=1$ gives exponent $3/4$.
+
+At depth three write $r_i=\operatorname{rank}W_i^*$,
+$r_{21}=\operatorname{rank}(W_2^*W_1^*)$ and
+$r_{32}=\operatorname{rank}(W_3^*W_2^*)$.
+
+\begin{corollary}\label{cor:triple}
+For three factors the exponent is $1/2$ if $e=0$. It is $5/6$ if and
+only if
+\begin{equation}\label{eq:triple}
+ r_2<d,\qquad r_1+r_{32}<d+r,\qquad r_3+r_{21}<d+r,\qquad e\ge2 .
+\end{equation}
+In every remaining case it is $3/4$.
+\end{corollary}
 
 \begin{proof}
-Put $Z=X+E$, $G=DX^*Z$ and $x=\|X\|>0$. At a vertex with vector $v$,
-differentiating in the direction $v$ returns each incident edge product.
-Consequently
+For $K=3$ the only choice is $J=\{1,2,3\}$. Set $t=d-r-1$.
+Since $c_1+c_2+c_3=t$, the two adjacent-pair constraints in
+\eqref{eq:rank-test} are $c_1\ge r_{32}-r$ and $c_3\ge r_{21}-r$.
+The remaining constraints are
 \[
-                  \langle G_v,v\rangle=\sum_{e\ni v}\langle Z_e,X_e\rangle .
+ 0\le c_i\le d-r_i-1,\qquad c_1+c_2+c_3=t .
 \]
-Every edge has at least one endpoint in $S=\{v:\|v\|\le\sqrt{x}\}$,
-since $\|a_q\|\|b_p\|=\|X_{qp}\|\le x$. If $n_e$ is the number of
-its endpoints in $S$, then $1\le n_e\le2$. Cauchy--Schwarz now gives
+The lower limits fit inside the three upper limits precisely under
+the first three conditions of~\eqref{eq:triple}. Their sum is at
+most $t$. Indeed the Frobenius rank inequality gives
+$r_{21}+r_{32}\le r_2+r\le d+r-1$. To see the first inequality,
+restrict $W_3^*$ to the two nested images of $W_2^*W_1^*$ and $W_2^*$.
+Its kernel on the smaller space embeds in its kernel on the larger
+space, and rank--nullity gives the inequality. The upper limits sum
+to at least $t$ precisely when $e\ge2$. We may therefore distribute
+the remaining integer units among the three coordinates. This proves
+\eqref{eq:triple}. Corollary~\ref{cor:small} gives the other two cases.
+\end{proof}
+
+A lower bound may require a second parameter. Append a scalar identity
+block to each of the following two-by-two factors
 \[
- \sqrt{|S|x}\,\|G\|\ \ge\ \sum_{v\in S}\langle G_v,v\rangle
-   =\sum_e n_e\bigl(\|X_e\|^2+\langle E_e,X_e\rangle\bigr)
-   \ \ge\ x^2-2\|E\|x .
+ A=\begin{pmatrix}s&1\\-st&0\end{pmatrix},\qquad
+ B=\begin{pmatrix}t&1\\0&-s/t\end{pmatrix},\qquad
+ C=\begin{pmatrix}0&s\\0&0\end{pmatrix},\qquad t\ne0 .
 \]
-Taking $\eta<1/2$ proves the bound. The case $x=0$ follows directly.
-\end{proof}
-
-\begin{proof}[Proof of Theorem~\ref{thm:ge68-classification}]
-If all three inner multiplicities are zero, $X=0$ in
-Lemma~\ref{lem:ge68-transfer}. We obtain the exponent $1/2$.
-Under~\eqref{eq:ge68-cubic}, Section~\ref{sec:lower} gives $5/6$ as
-a lower bound. The small-loss bound of~\cite{elhishi2026factor} gives
-the matching upper bound since the outer factors are locally bounded.
-
-It remains to consider a nonempty inner interval with
-\eqref{eq:ge68-cubic} false. If $m_{11}>0$, then $m_{22}=0$ and
-\eqref{eq:ge68-balance} gives $m_{23}=m_{01}+m_{11}>0$.
-The failed cubic criterion now forces $m_{12}=0$. The only inner type
-is $[1,1]$. Formula~\eqref{eq:graph-core} gives the single product
-with $(q,p)=(2,0)$. Lemma~\ref{lem:ge68-bilinear} applies. Reading
-the chain in reverse and transposing its factors treats $m_{22}>0$.
-
-Otherwise both singletons are absent. We have $h=m_{12}>0$ and
-$m_{01}=m_{23}$. If these last multiplicities vanish, there is a single
-edge $(3,0)$ in~\eqref{eq:graph-core}. If they are positive, failure
-of~\eqref{eq:ge68-cubic} forces $h=1$. All surviving blocks in
-\eqref{eq:graph-core} are then outer products, so Lemma~\ref{lem:graph}
-applies. In both cases Lemma~\ref{lem:ge68-transfer} gives $3/4$,
-matching the path bound in Section~\ref{sec:lower}.
-\end{proof}
-
-\section{Arbitrary depth}\label{sec:depth}
-
-We now consider the chain $V_0\to\cdots\to V_L$. An interval $[i,j]$
-meets the input when $i=0$ and the output when $j=L$. We call it
-interior if $0<i\le j<L$. We first explain how to extract a lower
-bound from a sequence of intervals. We then prove
-Theorems~\ref{thm:half} and~\ref{thm:corank}.
-
-\subsection{Joining intervals}
-
-We use the interval decomposition of a finite chain of linear maps
-over $\mathbb R$~\cite{shewchuk2024equivalent}. The number of copies
-covering $[i,j]$ is the rank of the map $V_i\to V_j$.
-Taking successive differences recovers the individual multiplicities.
-The endpoint bases may again be taken orthonormal, with the positive
-singular values of $M$ on the final arrows of the full intervals.
-
-Here are details of the last assertion. The intervals born at the
-input give a basis adapted to the increasing kernels of the prefix
-products. Those reaching the output give a basis adapted to the
-increasing images of the suffix products, ordered by their starting
-vertex. We choose orthonormal bases of the successive differences
-of these flags. On $(\ker M)^\perp$ and $\operatorname{im}M$ we choose
-matching right and left singular vectors. These endpoint changes
-extend to interval coordinates. Indeed, a vector born at the input
-may acquire a multiple of one that dies earlier. We add the same
-multiple at every vertex where both are present. This commutes with
-every arrow. A vector reaching the output may likewise acquire a
-multiple of one born earlier, starting at its own birth. These two
-operations and changes within each multiplicity space realize the
-two flag-preserving triangular changes of basis. They act independently
-at the opposite endpoint, except on the full intervals. On that common
-block the matching singular bases give the required factor $\Sigma$.
-This proves the assertion for all $L$.
-
-Suppose the decomposition contains one copy of each interval in the list
-\begin{equation}\label{eq:path}
- [0,j_1-1],\ [j_1,j_2-1],\ \ldots,\ [j_k,L],
- \qquad 1\le j_1<\cdots<j_k\le L .
-\end{equation}
-Thus $k$ counts the joins. At each arrow $j_i$ we add the entry $s$
-from the end of one interval to the beginning of the next. The list
-now connects one input basis vector $e$ to one output basis vector
-$f$. The other entries of the product stay fixed. In particular
+For $s=0$ the product is $M=\operatorname{diag}(0,0,1)$ for every
+$t\ne0$. At the limit of these exact fits as $t\to0$ the six ranks
+$(r_1,r_2,r_3,r_{21},r_{32},r)$ are $(2,2,1,1,1,1)$.
+They satisfy~\eqref{eq:triple}. For fixed $t\ne0$ the two-by-two
+product gains only the entry $s^3$ in position $(1,1)$.
+Equation~\eqref{eq:gradient} gives
 \[
- R=P(W)-M=s^k f e^\top,\qquad H=s^{2k}.
+ H=s^6,\qquad \|\nabla H\|=2(|t|+|t|^{-1})s^5,\qquad s>0 .
 \]
-For a factor at layer $j$ the gradient is
-\begin{equation}\label{eq:partial-general}
- \tfrac12\nabla_jH=(W_L\cdots W_{j+1})^\top R
-                                  (W_{j-1}\cdots W_1)^\top .
-\end{equation}
-The prefix of the path from $e$ and the reversed suffix from $f$
-each support a single coordinate. Together they use every modified
-arrow except $j$ if $j$ is a join. Thus, in interval coordinates,
-\begin{equation}\label{eq:path-orders}
- \|\nabla H\|^2
-   =4\bigl(k s^{4k-2}+(L-k)s^{4k}\bigr),\qquad s>0 .
-\end{equation}
-Returning to the original hidden bases changes the gradient norm by
-at most fixed factors. Dividing by $H^\theta$ and sending $s$ to zero
-therefore gives $\theta(W^*)\ge1-1/(2k)$.
-
-Let $k_*(W^*)$ be the largest $k$ for which every neighborhood of
-$W^*$ contains an exact fit with a list~\eqref{eq:path}.
-There are finitely many interval patterns. Since $r<d$, at least one
-broken path exists, as the counting argument below shows. Any estimate
-on a neighborhood of $W^*$ holds near the exact fits in its interior,
-although the allowed radius there may be smaller. Consequently,
-\begin{equation}\label{eq:path-lower}
-                 \theta(W^*)\ge 1-\frac{1}{2k_*(W^*)}.
-\end{equation}
-The constants in~\eqref{eq:path-orders} need no uniform control as
-the exact fit varies. We fix the exact fit first and send $s$ to zero
-there.
-
-\subsection{The square-root inequality}
-
-At the $j$th factor, the nullity counts the intervals ending at $j-1$.
-Among all intervals ending before the output, exactly $d-r$ start at
-the input. It follows that
-\begin{equation}\label{eq:interior-count}
- \sum_{j=1}^L\operatorname{null}W_j^*-\operatorname{null}M
-          =\sum_{0<i\le j<L}m_{ij}.
-\end{equation}
-To use this identity, associate to each copy of $[i,j]$ an edge from
-$i$ to $j+1$. At a vertex $1\le h\le L$, the incoming and outgoing
-counts agree, since both equal the nullity of $W_h^*$. Hence any interior
-edge can be extended in both directions until it reaches $0$ and $L+1$.
-The endpoints increase at each step. The resulting path contains at
-least two joins and proves the $3/4$ lower bound in Theorem~\ref{thm:half}.
-The same argument applied to any interval born at $0$ and ending before
-$L$ supplies at least one join.
-
-\begin{proof}[Completion of the proof of Theorem~\ref{thm:half}]
-If the excess in~\eqref{eq:interior-count} is zero, there is no inner
-interval. Taking $X=0$ in Lemma~\ref{lem:ge68-transfer} gives $1/2$.
-Scaling one factor by $1+s$ gives $R=sM$ and $\|\nabla H\|=O(|s|)$,
-so a smaller exponent is impossible.
-
-If the excess is one, there is exactly one copy of one inner interval.
-The blocks in~\eqref{eq:graph-core} are now outer products. Lemmas
-\ref{lem:ge68-transfer} and~\ref{lem:graph} give $3/4$, matching the
-two-join lower bound above. This also gives attainment.
-\end{proof}
-
-\subsection{The number of singular factors}
-
-Near an invertible factor we can use the pair $(B,BA)$ as coordinates
-in place of $(B,A)$, with inverse $(B,C)\mapsto(B,B^{-1}C)$.
-At the input end one uses $(BA,A)$ when $A$ is invertible instead.
-The product is independent of the retained invertible variable. The
-coordinate map and its inverse have bounded derivatives locally, so
-the local gradient exponent is preserved. After all such absorptions,
-the product has $m$ factors, each singular. The universal estimate
-of~\cite{elhishi2026factor} applies at the prescribed reduced tuple
-when $m\ge2$. A one-factor loss is a squared Euclidean distance.
-Combining this upper bound with~\eqref{eq:path-lower} gives
-\begin{equation}\label{eq:sandwich}
- 1-\frac{1}{2k_*(W^*)}\le\theta(W^*)\le1-\frac{1}{2m}.
-\end{equation}
-
-\begin{proof}[Proof of Theorem~\ref{thm:corank}]
-Multiplication by an invertible neighbor preserves each remaining
-factor rank. In the reduced chain the $r$ full intervals already
-contribute rank $r$ to every arrow. By hypothesis this is the whole
-rank. Every other interval is therefore a single vertex. There are
-$d-r>0$ such singletons at each vertex. Choosing one at every vertex
-gives $m$ joins. Formula~\eqref{eq:path-orders} on the reduced chain
-now matches its upper bound in~\eqref{eq:sandwich}. When $r=d-1$,
-every singular factor has rank between $r$ and $d-1$ and hence has
-rank $r$.
-\end{proof}
-
-\begin{conjecture}\label{conj:depth}
-For every prescribed square factorization of a nonzero singular target,
-the lower bound in~\eqref{eq:path-lower} is attained as a local gradient
-inequality. In particular, $\theta(W^*)=1-1/(2k_*(W^*))$.
-\end{conjecture}
-
-The square-root criterion settles the conjecture when $k_*=1$.
-Indeed an interior interval would already give two joins at $W^*$.
-Conversely, equality in~\eqref{eq:null-add} forces $k_*=1$
-by~\eqref{eq:sandwich}. If the excess in~\eqref{eq:interior-count}
-is one, it is at most one at every nearby exact fit, since rank cannot
-decrease locally. A path with $k$ joins uses $k-1$ interior intervals.
-Hence $k_*=2$ and Theorem~\ref{thm:half} gives equality.
-
-For instance take $d=4$ and let the four factors be coordinate
-projections killing coordinates $1,2,2,3$ in order. All are singular.
-Their product has nullity three, so the exponent is $3/4$.
-The uniform four-factor exponent would give $7/8$.
-The conjecture also holds when $k_*=m$,
-and when there are at most three singular factors. For the last
-assertion, apply the two- or three-factor classification to the
-reduced product. Its sharp lower bounds all arise from paths at
-arbitrarily close exact fits. Unabsorbing an invertible arrow
-extends an interval through that arrow and preserves the number of
-joins. This can also be seen by fixing the invertible factor in the
-inverse change of coordinates above.
+One first chooses the exact fit inside the given neighborhood and
+only then sends $s$ to zero. The constant may diverge as $t\to0$.
 
 \section{Conclusion}
 
-Six ranks determine the local gradient exponent of a product of three
-square matrices. At arbitrary depth, additivity of the nullities
-characterizes the exponent $1/2$, and an excess of one gives $3/4$.
-For corank-one targets, the number
-of singular factors determines every local exponent. What remains is
-the upper bound in Conjecture~\ref{conj:depth} when the longest
-available path is shorter than the number of singular factors.
-At four singular factors the first unresolved possibilities have
-two or three joins. The three-factor proof shows why it matters
-here to take paths throughout a neighborhood in the fiber.
+The local exponent is determined by the nullities of all consecutive
+products. Formula~\eqref{eq:rank-test} computes the number of breaks
+on one coordinate that these nullities allow at a nearby exact fit.
+The same number controls the weighted derivative on a transverse
+subspace. Thus the lower and upper bounds agree, including at the
+endpoint exponent itself. Varying the number of singular factors for
+a corank-one target realizes every value $1-1/(2k)$ with $1\le k\le L$.
+
+The accompanying Lean development verifies the matrix derivative, the
+path obstruction in the ambient space, the two-parameter cubic example
+and the sharp square-root result with invertible surrounding products.
+The general stratum induction and its transfer to matrix coordinates
+remain to be formalized. The verified statements are listed with the
+\href{https://github.com/lowrank/factorization-gradient-exponents}{formalization}.
 
 \bibliographystyle{siam}
 \bibliography{paper}

@@ -7,6 +7,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Notation
+public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Algebra.BigOperators.Fin
@@ -118,6 +119,18 @@ noncomputable def leftAdjoint {u v : ℕ} (edge : Fin u → Fin v → Bool) (b :
 noncomputable def rightAdjoint {u v : ℕ} (edge : Fin u → Fin v → Bool) (a : Fin u → ℝ)
     (Z : Fin u → Fin v → ℝ) (j : Fin v) : ℝ :=
   ∑ i, if edge i j then Z i j * a i else 0
+
+/-- The local inequality holds at this exponent and fails for every smaller one. -/
+def IsSharp {d L : ℕ} (M : Mat d) (W : Fin L → Mat d) (θ : ℝ) : Prop :=
+  Admissible M W θ ∧ ∀ θ' : ℝ, Admissible M W θ' → θ ≤ θ'
+
+/-- A rank-one target and the two-parameter perturbation in the three-factor lower bound. -/
+noncomputable def cubicTarget : Mat 3 := !![0, 0, 0; 0, 0, 0; 0, 0, 1]
+
+noncomputable def cubicTuple (s t : ℝ) : Fin 3 → Mat 3 :=
+  ![!![s, 1, 0; -(s*t), 0, 0; 0, 0, 1],
+    !![t, 1, 0; 0, -s/t, 0; 0, 0, 1],
+    !![0, s, 0; 0, 0, 0; 0, 0, 1]]
 
 private axiom spec_gradient_coordinate {d : ℕ} (M : Mat d) (pre : List (Mat d)) (A : Mat d)
     (post : List (Mat d)) (i j : Fin d) :
@@ -244,5 +257,55 @@ private axiom spec_single_factor_upper {d : ℕ} (M : Mat d) :
 
 theorem single_factor_upper {d : ℕ} (M : Mat d) :
     Admissible M (fun _ : Fin 1 ↦ M) (1 / 2) := @spec_single_factor_upper d M
+
+private axiom spec_invertible_neighbors_upper {d p q : ℕ} (pre : Fin p → Mat d) (A : Mat d)
+    (post : Fin q → Mat d) (M : Mat d)
+    (hp : (product (List.ofFn pre)).det ≠ 0) (hq : (product (List.ofFn post)).det ≠ 0) :
+    Admissible M (Fin.append pre (Fin.cons A post)) (1 / 2)
+
+theorem invertible_neighbors_upper {d p q : ℕ} (pre : Fin p → Mat d) (A : Mat d)
+    (post : Fin q → Mat d) (M : Mat d)
+    (hp : (product (List.ofFn pre)).det ≠ 0) (hq : (product (List.ofFn post)).det ≠ 0) :
+    Admissible M (Fin.append pre (Fin.cons A post)) (1 / 2) := @spec_invertible_neighbors_upper d p q pre A post M hp hq
+
+private axiom spec_half_necessary {d n : ℕ} (W₀ : Fin (n+1) → Mat d) (M : Mat d) (θ : ℝ)
+    (hM : M ≠ 0) (hfit : product (List.ofFn W₀) = M) (h : Admissible M W₀ θ) :
+    (1 / 2 : ℝ) ≤ θ
+
+theorem half_necessary {d n : ℕ} (W₀ : Fin (n+1) → Mat d) (M : Mat d) (θ : ℝ)
+    (hM : M ≠ 0) (hfit : product (List.ofFn W₀) = M) (h : Admissible M W₀ θ) :
+    (1 / 2 : ℝ) ≤ θ := @spec_half_necessary d n W₀ M θ hM hfit h
+
+private axiom spec_invertible_neighbors_sharp {d p q : ℕ} (pre : Fin p → Mat d) (A : Mat d)
+    (post : Fin q → Mat d) (M : Mat d)
+    (hp : (product (List.ofFn pre)).det ≠ 0) (hq : (product (List.ofFn post)).det ≠ 0)
+    (hM : M ≠ 0) (hfit : product (List.ofFn (Fin.append pre (Fin.cons A post))) = M) :
+    IsSharp M (Fin.append pre (Fin.cons A post)) (1 / 2)
+
+theorem invertible_neighbors_sharp {d p q : ℕ} (pre : Fin p → Mat d) (A : Mat d)
+    (post : Fin q → Mat d) (M : Mat d)
+    (hp : (product (List.ofFn pre)).det ≠ 0) (hq : (product (List.ofFn post)).det ≠ 0)
+    (hM : M ≠ 0) (hfit : product (List.ofFn (Fin.append pre (Fin.cons A post))) = M) :
+    IsSharp M (Fin.append pre (Fin.cons A post)) (1 / 2) := @spec_invertible_neighbors_sharp d p q pre A post M hp hq hM hfit
+
+private axiom spec_cubic_witness_loss (s t : ℝ) (ht : t ≠ 0) :
+    loss cubicTarget (List.ofFn (cubicTuple s t)) = s ^ 6
+
+theorem cubic_witness_loss (s t : ℝ) (ht : t ≠ 0) :
+    loss cubicTarget (List.ofFn (cubicTuple s t)) = s ^ 6 := @spec_cubic_witness_loss s t ht
+
+private axiom spec_cubic_witness_gradient (s t : ℝ) (ht : t ≠ 0) :
+    gradientTail cubicTarget [] (List.ofFn (cubicTuple s t)) =
+      (2 * (t + t⁻¹) * s ^ 5) ^ 2
+
+theorem cubic_witness_gradient (s t : ℝ) (ht : t ≠ 0) :
+    gradientTail cubicTarget [] (List.ofFn (cubicTuple s t)) =
+      (2 * (t + t⁻¹) * s ^ 5) ^ 2 := @spec_cubic_witness_gradient s t ht
+
+private axiom spec_cubic_witness_lower (θ : ℝ) (h : Admissible cubicTarget (cubicTuple 0 0) θ) :
+    (5 / 6 : ℝ) ≤ θ
+
+theorem cubic_witness_lower (θ : ℝ) (h : Admissible cubicTarget (cubicTuple 0 0) θ) :
+    (5 / 6 : ℝ) ≤ θ := @spec_cubic_witness_lower θ h
 
 end FactorizationExponents

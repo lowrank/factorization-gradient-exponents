@@ -7,6 +7,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Notation
+public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Algebra.BigOperators.Fin
@@ -118,6 +119,18 @@ noncomputable def leftAdjoint {u v : ℕ} (edge : Fin u → Fin v → Bool) (b :
 noncomputable def rightAdjoint {u v : ℕ} (edge : Fin u → Fin v → Bool) (a : Fin u → ℝ)
     (Z : Fin u → Fin v → ℝ) (j : Fin v) : ℝ :=
   ∑ i, if edge i j then Z i j * a i else 0
+
+/-- The local inequality holds at this exponent and fails for every smaller one. -/
+def IsSharp {d L : ℕ} (M : Mat d) (W : Fin L → Mat d) (θ : ℝ) : Prop :=
+  Admissible M W θ ∧ ∀ θ' : ℝ, Admissible M W θ' → θ ≤ θ'
+
+/-- A rank-one target and the two-parameter perturbation in the three-factor lower bound. -/
+noncomputable def cubicTarget : Mat 3 := !![0, 0, 0; 0, 0, 0; 0, 0, 1]
+
+noncomputable def cubicTuple (s t : ℝ) : Fin 3 → Mat 3 :=
+  ![!![s, 1, 0; -(s*t), 0, 0; 0, 0, 1],
+    !![t, 1, 0; 0, -s/t, 0; 0, 0, 1],
+    !![0, s, 0; 0, 0, 0; 0, 0, 1]]
 
 -- BEGIN PROOFS
 
@@ -557,5 +570,326 @@ theorem single_factor_upper {d : ℕ} (M : Mat d) :
     simpa [List.ofFn_succ, gradientTail, blockGradient, product, R] using hscale
   rw [hl, hg, ← Real.sqrt_eq_rpow, Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4)]
   rw [show Real.sqrt 4 = 2 by rw [Real.sqrt_eq_iff_mul_self_eq_of_pos (by norm_num)]; norm_num]
+
+private theorem sq_matNorm {d : ℕ} (A : Mat d) :
+    arrayNorm A ^ 2 = ∑ i, ∑ j, A i j ^ 2 := by
+  exact Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+
+private theorem arrayNorm_mul {d : ℕ} (A B : Mat d) :
+    arrayNorm (A * B) ≤ arrayNorm A * arrayNorm B := by
+  apply (sq_le_sq₀ (Real.sqrt_nonneg _) (mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))).mp
+  change arrayNorm (A * B) ^ 2 ≤ (arrayNorm A * arrayNorm B) ^ 2
+  rw [mul_pow, sq_matNorm, sq_matNorm, sq_matNorm]
+  calc
+    _ ≤ ∑ i, ∑ j, (∑ k, A i k ^ 2) * ∑ k, B k j ^ 2 := by
+      apply Finset.sum_le_sum
+      intro i _
+      apply Finset.sum_le_sum
+      intro j _
+      exact Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun k ↦ A i k) (fun k ↦ B k j)
+    _ = _ := by
+      simp_rw [← Finset.mul_sum]
+      rw [Finset.sum_comm (f := fun j k ↦ B k j ^ 2), Finset.sum_mul]
+
+private theorem arrayNorm_scale {d : ℕ} (t : ℝ) (A : Mat d) :
+    arrayNorm (t • A) = |t| * arrayNorm A := by
+  apply (sq_eq_sq₀ (Real.sqrt_nonneg _) (mul_nonneg (abs_nonneg _) (Real.sqrt_nonneg _))).mp
+  change arrayNorm (t • A) ^ 2 = (|t| * arrayNorm A) ^ 2
+  simp only [mul_pow, sq_matNorm, Matrix.smul_apply, smul_eq_mul, sq_abs, Finset.mul_sum]
+
+private theorem adjugate_bound {d : ℕ} (U V R : Mat d) :
+    |U.det * V.det| * arrayNorm R ≤ arrayNorm U.adjugate * arrayNorm V.adjugate *
+      arrayNorm (U * R * V) := by
+  have heq : U.adjugate * (U * R * V) * V.adjugate = (U.det * V.det) • R := by
+    rw [← Matrix.mul_assoc U.adjugate, ← Matrix.mul_assoc U.adjugate, Matrix.adjugate_mul,
+      Matrix.smul_mul, Matrix.one_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_assoc R V,
+      Matrix.mul_adjugate, Matrix.mul_smul, Matrix.mul_one, smul_smul]
+  have first := arrayNorm_mul (U.adjugate * (U * R * V)) V.adjugate
+  have second := arrayNorm_mul U.adjugate (U * R * V)
+  rw [heq, arrayNorm_scale] at first
+  calc
+    _ ≤ _ := first
+    _ ≤ (arrayNorm U.adjugate * arrayNorm (U * R * V)) * arrayNorm V.adjugate :=
+      mul_le_mul_of_nonneg_right second (show 0 ≤ arrayNorm V.adjugate from Real.sqrt_nonneg _)
+    _ = _ := mul_right_comm _ _ _
+
+private theorem block_energy_le {d : ℕ} (M : Mat d) (start left : List (Mat d))
+    (A : Mat d) (right : List (Mat d)) :
+    energy (blockGradient M (start ++ left) A right) ≤ gradientTail M start (left ++ A :: right) := by
+  induction left generalizing start with
+  | nil => simpa [gradientTail] using
+      (le_add_of_nonneg_right (a := energy (blockGradient M start A right))
+        (gradientTail_nonneg M (start ++ [A]) right))
+  | cons B bs ih =>
+    rw [List.cons_append, gradientTail]
+    have h := ih (start ++ [B])
+    rw [List.append_assoc] at h
+    exact h.trans (le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦
+      Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
+
+private theorem product_continuous {d n : ℕ} {T : Type*} [TopologicalSpace T]
+    (W : Fin n → T → Mat d) (hW : ∀ i, Continuous (W i)) :
+    Continuous fun t ↦ product (List.ofFn (fun i ↦ W i t)) := by
+  induction n with
+  | zero => simp [product, continuous_const]
+  | succ n ih =>
+    simp only [List.ofFn_succ, product, List.reverse_cons, List.prod_append, List.prod_singleton]
+    exact (ih (fun i ↦ W i.succ) (fun i ↦ hW i.succ)).matrix_mul (hW 0)
+
+private theorem continuous_arrayNorm {d : ℕ} : Continuous (arrayNorm (u := d) (v := d)) := by
+  unfold arrayNorm
+  fun_prop
+
+private theorem box_of_eventually {d n : ℕ} (W₀ : Fin n → Mat d) (P : (Fin n → Mat d) → Prop)
+    (h : ∀ᶠ W in 𝓝 W₀, P W) :
+    ∃ ε > (0 : ℝ), ∀ W : Fin n → Mat d, (∀ i a b, |W i a b - W₀ i a b| < ε) → P W := by
+  change ∀ᶠ W in 𝓝 (show Fin n → Fin d → Fin d → ℝ from W₀), P W at h
+  have hn : {W : Fin n → Fin d → Fin d → ℝ | P W} ∈
+      𝓝 (show Fin n → Fin d → Fin d → ℝ from W₀) := h
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp hn
+  refine ⟨ε, hε, fun W hW ↦ hball ?_⟩
+  change dist (show Fin n → Fin d → Fin d → ℝ from W) W₀ < ε
+  apply (dist_pi_lt_iff (X := fun _ : Fin n ↦ Fin d → Fin d → ℝ) hε).mpr
+  intro i
+  apply (dist_pi_lt_iff (X := fun _ : Fin d ↦ Fin d → ℝ) hε).mpr
+  intro a
+  apply (dist_pi_lt_iff (X := fun _ : Fin d ↦ ℝ) hε).mpr
+  exact hW i a
+
+/-- If the products on either side of a layer are invertible at the central tuple, the
+square-root inequality holds in a neighborhood in the full space of matrix entries. -/
+theorem invertible_neighbors_upper {d p q : ℕ} (pre : Fin p → Mat d) (A : Mat d)
+    (post : Fin q → Mat d) (M : Mat d)
+    (hp : (product (List.ofFn pre)).det ≠ 0) (hq : (product (List.ofFn post)).det ≠ 0) :
+    Admissible M (Fin.append pre (Fin.cons A post)) (1 / 2) := by
+  let W₀ := Fin.append pre (Fin.cons A post)
+  let l := fun W : Fin (p + (q+1)) → Mat d ↦ List.ofFn fun i : Fin p ↦ W (i.castAdd (q+1))
+  let r := fun W : Fin (p + (q+1)) → Mat d ↦ List.ofFn fun j : Fin q ↦ W (Fin.natAdd p j.succ)
+  let A' := fun W : Fin (p + (q+1)) → Mat d ↦ W (Fin.natAdd p 0)
+  let U := fun W ↦ (product (r W))ᵀ
+  let V := fun W ↦ (product (l W))ᵀ
+  have hU : Continuous U := (product_continuous _ (fun j ↦ continuous_apply (Fin.natAdd p j.succ))).matrix_transpose
+  have hV : Continuous V := (product_continuous _ (fun i ↦ continuous_apply (i.castAdd (q+1)))).matrix_transpose
+  let D := fun W ↦ |(U W).det * (V W).det|
+  let K := fun W ↦ arrayNorm (U W).adjugate * arrayNorm (V W).adjugate + 1
+  have hD : Continuous D := (hU.matrix_det.mul hV.matrix_det).abs
+  have hK : Continuous K :=
+    ((continuous_arrayNorm.comp hU.matrix_adjugate).mul
+      (continuous_arrayNorm.comp hV.matrix_adjugate)).add continuous_const
+  have hD₀ : 0 < D W₀ := by
+    apply abs_pos.mpr
+    simpa only [U, V, W₀, l, r, Matrix.det_transpose, Fin.append_left, Fin.append_right,
+      Fin.cons_succ] using mul_ne_zero hq hp
+  have hK₀ : 0 < K W₀ + 1 := by dsimp [K, arrayNorm]; positivity
+  let c := D W₀ / (2 * (K W₀ + 1))
+  have hc : 0 < c := div_pos hD₀ (by positivity)
+  have hev : ∀ᶠ W in 𝓝 W₀, D W₀ / 2 < D W ∧ K W < K W₀ + 1 :=
+    Filter.Eventually.and
+      (hD.continuousAt (lt_mem_nhds (by linarith : D W₀ / 2 < D W₀)))
+      (hK.continuousAt (gt_mem_nhds (by linarith : K W₀ < K W₀ + 1)))
+  obtain ⟨ε, hε, hbox⟩ := box_of_eventually W₀ _ hev
+  refine ⟨c, hc, ε, hε, ?_⟩
+  intro W hclose _
+  obtain ⟨hDW, hKW⟩ := hbox W hclose
+  have hsplit : List.ofFn W = l W ++ A' W :: r W := by
+    have hw : W = Fin.append (fun i : Fin p ↦ W (i.castAdd (q+1)))
+        (fun j ↦ W (Fin.natAdd p j)) := (Fin.append_castAdd_natAdd (f := W)).symm
+    conv_lhs => rw [hw, List.ofFn_fin_append, List.ofFn_succ]
+  let R := product (List.ofFn W) - M
+  let B := U W * R * V W
+  have hgr := block_energy_le M [] (l W) (A' W) (r W)
+  have hb : blockGradient M (l W) (A' W) (r W) = (2 : ℝ) • B := by
+    simp only [B, U, V, R, blockGradient, hsplit]
+  simp only [List.nil_append, hb, ← hsplit] at hgr
+  have hg : arrayNorm B ≤ Real.sqrt (gradientTail M [] (List.ofFn W)) := by
+    have hrt := Real.sqrt_le_sqrt hgr
+    change arrayNorm ((2 : ℝ) • B) ≤ _ at hrt
+    rw [arrayNorm_scale, abs_of_pos (by norm_num : (0 : ℝ) < 2)] at hrt
+    linarith [show 0 ≤ arrayNorm B from Real.sqrt_nonneg _]
+  have hadj := adjugate_bound (U W) (V W) R
+  change D W * arrayNorm R ≤ _ * _ * arrayNorm B at hadj
+  have hratio : c * arrayNorm R ≤ arrayNorm B := by
+    apply (le_of_mul_le_mul_left · hK₀)
+    have hmul : (K W₀ + 1) * c = D W₀ / 2 := by dsimp [c]; field_simp
+    rw [← mul_assoc, hmul]
+    exact (mul_le_mul_of_nonneg_right hDW.le (Real.sqrt_nonneg _)).trans
+      (hadj.trans (mul_le_mul_of_nonneg_right (by dsimp [K] at hKW; linarith)
+        (Real.sqrt_nonneg _)))
+  rw [← Real.sqrt_eq_rpow]
+  exact hratio.trans hg
+
+private noncomputable def residualTail {d : ℕ} (R : Mat d) (pre : List (Mat d)) :
+    List (Mat d) → ℝ
+  | [] => 0
+  | A :: post => energy ((2 : ℝ) • ((product post)ᵀ * R * (product pre)ᵀ)) +
+      residualTail R (pre ++ [A]) post
+
+private theorem residual_exact {d : ℕ} (M : Mat d) (pre post : List (Mat d)) :
+    gradientTail M pre post = residualTail (product (pre ++ post) - M) pre post := by
+  induction post generalizing pre with
+  | nil => rfl
+  | cons A post ih => simp [gradientTail, residualTail, blockGradient, ih, List.append_assoc]
+
+private theorem energy_scale {d : ℕ} (t : ℝ) (M : Mat d) : energy (t • M) = t ^ 2 * energy M := by
+  simp only [energy, Matrix.smul_apply, smul_eq_mul, mul_pow, Finset.mul_sum]
+
+private theorem residual_scale {d : ℕ} (t : ℝ) (M : Mat d) (pre post : List (Mat d)) :
+    residualTail (t • M) pre post = t ^ 2 * residualTail M pre post := by
+  induction post generalizing pre with
+  | nil => simp [residualTail]
+  | cons A post ih =>
+    simp only [residualTail, Matrix.mul_smul, Matrix.smul_mul, smul_comm (2 : ℝ) t,
+      energy_scale, ih, mul_add]
+
+private theorem continuous_eval_product {d : ℕ} (f : List (ℝ → Mat d))
+    (hf : ∀ g ∈ f, Continuous g) : Continuous fun s ↦ product (f.map (fun g ↦ g s)) := by
+  induction f with
+  | nil => simp [product, continuous_const]
+  | cons A tail ih =>
+    simp only [List.map_cons, product, List.reverse_cons, List.prod_append, List.prod_singleton]
+    exact (ih fun g h ↦ hf g (List.mem_cons_of_mem _ h)).matrix_mul (hf A (List.mem_cons_self ..))
+
+private theorem continuous_residual {d : ℕ} (M : Mat d) (pre post : List (ℝ → Mat d))
+    (hp : ∀ g ∈ pre, Continuous g) (hq : ∀ g ∈ post, Continuous g) :
+    Continuous fun s ↦ residualTail M (pre.map (fun g ↦ g s)) (post.map (fun g ↦ g s)) := by
+  induction post generalizing pre with
+  | nil => exact continuous_const
+  | cons A post ih =>
+    have ht : ∀ g ∈ post, Continuous g := fun g h ↦ hq g (List.mem_cons_of_mem _ h)
+    have hp' : ∀ g ∈ pre ++ [A], Continuous g := by
+      intro g hg
+      simp only [List.mem_append, List.mem_singleton] at hg
+      rcases hg with h | rfl
+      · exact hp g h
+      · exact hq _ (List.mem_cons_self ..)
+    have hcu := continuous_eval_product post ht
+    have hcv := continuous_eval_product pre hp
+    have he : Continuous (energy (d := d)) := by unfold energy; fun_prop
+    have hm : Continuous fun s ↦ (2 : ℝ) • ((product (post.map (fun g ↦ g s)))ᵀ * M *
+        (product (pre.map (fun g ↦ g s)))ᵀ) :=
+      ((hcu.matrix_transpose.matrix_mul (continuous_const (y := M))).matrix_mul
+        hcv.matrix_transpose).const_smul (2 : ℝ)
+    simpa only [List.map_cons, residualTail, List.map_append, List.map_nil, Pi.add_def,
+      Function.comp_def] using
+      (he.comp hm).add (ih (pre ++ [A]) hp' ht)
+
+private theorem energy_pos {d : ℕ} {M : Mat d} (hM : M ≠ 0) : 0 < energy M := by
+  by_contra! h
+  apply hM
+  ext i j
+  have hnorm : arrayNorm M ^ 2 = energy M := sq_matNorm M
+  have hentry := abs_entry_le (fun a b ↦ M a b) i j
+  change |M i j| ≤ arrayNorm M at hentry
+  have hz : arrayNorm M = 0 := by nlinarith [Real.sqrt_nonneg (energy M), sq_nonneg (arrayNorm M)]
+  rw [hz] at hentry
+  exact abs_nonpos_iff.mp hentry
+
+/-- The square-root exponent is a necessary lower bound at every exact fit of a nonzero
+matrix, even when all factors are singular. -/
+theorem half_necessary {d n : ℕ} (W₀ : Fin (n+1) → Mat d) (M : Mat d) (θ : ℝ)
+    (hM : M ≠ 0) (hfit : product (List.ofFn W₀) = M) (h : Admissible M W₀ θ) :
+    (1 / 2 : ℝ) ≤ θ := by
+  obtain ⟨c, hc, ε, hε, h⟩ := h
+  let fs : List (ℝ → Mat d) :=
+    (fun s : ℝ ↦ (1 + s) • W₀ 0) :: List.ofFn (fun j : Fin n ↦ fun _ : ℝ ↦ W₀ j.succ)
+  let W : ℝ → Fin (n+1) → Mat d := fun s ↦ Fin.cons ((1 + s) • W₀ 0) (fun j ↦ W₀ j.succ)
+  have hlist (s : ℝ) : List.ofFn (W s) = fs.map (fun g ↦ g s) := by
+    simp [W, fs, List.ofFn_succ, List.map_ofFn, Function.comp_def]
+  have hr (s : ℝ) : product (List.ofFn (W s)) - M = s • M := by
+    have hbase : product (List.ofFn fun i : Fin n ↦ W₀ i.succ) * W₀ 0 = M := by
+      simpa [List.ofFn_succ, product] using hfit
+    have hw : product (List.ofFn (W s)) =
+        product (List.ofFn fun i : Fin n ↦ W₀ i.succ) * ((1 + s) • W₀ 0) := by
+      simp [W, List.ofFn_succ, product]
+    rw [hw, Matrix.mul_smul, hbase, add_smul, one_smul, add_sub_cancel_left]
+  have hfs : ∀ g ∈ fs, Continuous g := by
+    intro g hg
+    simp only [fs, List.mem_cons, List.mem_ofFn] at hg
+    rcases hg with rfl | ⟨i, rfl⟩
+    · exact (continuous_const.add continuous_id).smul continuous_const
+    · exact continuous_const
+  let F := fun s : ℝ ↦ residualTail M [] (fs.map (fun g ↦ g s))
+  have hF : Continuous F := continuous_residual M [] fs (by simp) hfs
+  have hn : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ i a b, |W s i a b - W₀ i a b| < ε := by
+    simp only [Filter.eventually_all]
+    intro i a b
+    refine Fin.cases ?_ (fun j ↦ ?_) i
+    · have hh : Continuous fun s : ℝ ↦ |(1+s) * W₀ 0 a b - W₀ 0 a b| := by fun_prop
+      have hzero : |(1+(0:ℝ)) * W₀ 0 a b - W₀ 0 a b| < ε := by simpa using hε
+      exact hh.continuousAt (gt_mem_nhds hzero)
+    · simpa [W] using (Filter.Eventually.of_forall (p := fun _ : ℝ ↦ 0 < ε) (fun _ ↦ hε) :
+          ∀ᶠ _ in 𝓝 (0 : ℝ), 0 < ε)
+  have hb : ∀ᶠ s in 𝓝 (0 : ℝ), F s < F 0 + 1 :=
+    hF.continuousAt (gt_mem_nhds (lt_add_one _))
+  obtain ⟨δ, hδ, hδball⟩ := Metric.mem_nhds_iff.mp (hn.and hb)
+  have hE := energy_pos hM
+  have horder : (1 : ℝ) ≤ 2 * θ := by
+    apply exponent_necessary (c := c * (energy M) ^ θ) (D := Real.sqrt (F 0 + 1))
+      (δ := δ) (by positivity) hδ
+    intro s hs hsδ
+    obtain ⟨hnear, hbound⟩ := hδball (show s ∈ Metric.ball (0 : ℝ) δ by
+      simpa [Metric.mem_ball, Real.dist_eq, abs_of_pos hs] using hsδ)
+    have hl : loss M (List.ofFn (W s)) = s ^ 2 * energy M := by rw [loss, hr, energy_scale]
+    have hgrad : gradientTail M [] (List.ofFn (W s)) = s ^ 2 * F s := by
+      rw [residual_exact, List.nil_append, hr, residual_scale, hlist]
+    have hh := h (W s) hnear (hl.symm ▸ by positivity)
+    rw [hl, hgrad, Real.mul_rpow (sq_nonneg _) hE.le, Real.sqrt_mul (sq_nonneg _),
+      Real.sqrt_sq hs.le, ← Real.rpow_two s, ← Real.rpow_mul hs.le] at hh
+    rw [Real.rpow_one]
+    calc
+      _ = c * (s ^ (2 * θ) * (energy M) ^ θ) := by ring
+      _ ≤ _ := hh
+      _ ≤ _ := by rw [mul_comm (Real.sqrt (F 0 + 1)) s]; gcongr
+  linarith
+
+theorem invertible_neighbors_sharp {d p q : ℕ} (pre : Fin p → Mat d) (A : Mat d)
+    (post : Fin q → Mat d) (M : Mat d)
+    (hp : (product (List.ofFn pre)).det ≠ 0) (hq : (product (List.ofFn post)).det ≠ 0)
+    (hM : M ≠ 0) (hfit : product (List.ofFn (Fin.append pre (Fin.cons A post))) = M) :
+    IsSharp M (Fin.append pre (Fin.cons A post)) (1 / 2) := by
+  refine ⟨invertible_neighbors_upper pre A post M hp hq, fun θ hθ ↦ ?_⟩
+  exact half_necessary (n := p+q) _ M θ hM hfit hθ
+
+theorem cubic_witness_loss (s t : ℝ) (ht : t ≠ 0) :
+    loss cubicTarget (List.ofFn (cubicTuple s t)) = s ^ 6 := by
+  simp [loss, energy, product, cubicTuple, cubicTarget, Fin.sum_univ_three, List.ofFn_succ]
+  field_simp
+
+theorem cubic_witness_gradient (s t : ℝ) (ht : t ≠ 0) :
+    gradientTail cubicTarget [] (List.ofFn (cubicTuple s t)) =
+      (2 * (t + t⁻¹) * s ^ 5) ^ 2 := by
+  simp [gradientTail, blockGradient, energy, product, cubicTuple, cubicTarget, Matrix.mul_apply,
+    Fin.sum_univ_three, List.ofFn_succ, Matrix.vecMul, dotProduct]
+  field_simp
+  ring
+
+theorem cubic_witness_lower (θ : ℝ) (h : Admissible cubicTarget (cubicTuple 0 0) θ) :
+    (5 / 6 : ℝ) ≤ θ := by
+  obtain ⟨c, hc, ε, hε, h⟩ := h
+  let t := ε / 2
+  have ht : 0 < t := by dsimp [t]; positivity
+  have htε : t < ε := by dsimp [t]; linarith
+  have hn : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ i a b,
+      |cubicTuple s t i a b - cubicTuple 0 0 i a b| < ε := by
+    simp only [Filter.eventually_all]
+    intro i a b
+    have hcont : Continuous fun s ↦ |cubicTuple s t i a b - cubicTuple 0 0 i a b| := by
+      fin_cases i <;> fin_cases a <;> fin_cases b <;> simp [cubicTuple] <;> fun_prop
+    have h0 : |cubicTuple 0 t i a b - cubicTuple 0 0 i a b| < ε := by
+      fin_cases i <;> fin_cases a <;> fin_cases b <;> simp [cubicTuple, abs_of_pos ht, htε, hε]
+    exact hcont.continuousAt (gt_mem_nhds h0)
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.mp hn
+  have he : (5 : ℝ) ≤ 6 * θ := by
+    apply exponent_necessary (c := c) (D := 2 * (t + t⁻¹)) (δ := δ) hc hδ
+    intro s hs hsδ
+    have hnear := hball (show s ∈ Metric.ball (0 : ℝ) δ by
+      simpa [Metric.mem_ball, Real.dist_eq, abs_of_pos hs] using hsδ)
+    have hL := cubic_witness_loss s t ht.ne'
+    have hθ := h (cubicTuple s t) hnear (hL.symm ▸ by positivity)
+    rw [hL, cubic_witness_gradient s t ht.ne', Real.sqrt_sq (by positivity),
+      ← Real.rpow_natCast s 6, ← Real.rpow_mul hs.le] at hθ
+    norm_num at hθ ⊢
+    exact hθ
+  linarith
 
 end FactorizationExponents
